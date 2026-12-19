@@ -7885,7 +7885,7 @@ root.render(React.createElement(NourApp.default));
   btn.onclick=function(){
     if(enabled()){
       try{localStorage.setItem(KEY,'0');}catch(e){}
-      clearTimers(); paint(); alert('Notifications de prière désactivées.');
+      clearTimers(); if(window.qalamUnregisterPush)window.qalamUnregisterPush(); paint(); alert('Notifications de prière désactivées.');
       return;
     }
     if(!('Notification' in window)){alert("Ton navigateur ne permet pas les notifications. Ouvre QALAM dans Chrome ou l'application Play Store."); return;}
@@ -7895,15 +7895,18 @@ root.render(React.createElement(NourApp.default));
       paint();
       getLocation(function(lat,lng){
         schedule(lat,lng);
-        show('QALAM','test');
-        alert('C\'est activé ✅ Tu recevras une notification 5 minutes avant chaque prière. Garde QALAM ouvert ou en arrière-plan pour recevoir les rappels.');
+        window.qalamRegisterPush(lat,lng).then(function(){
+          alert('C\'est activé ✅ Tu recevras une notification 5 minutes avant chaque prière, même application fermée.');
+        }).catch(function(err){
+          alert('Rappels activés dans l\'application, mais l\'enregistrement pour les notifications fermée a échoué ('+err.message+'). Réessaie dans quelques minutes.');
+        });
       });
     });
   };
   function init(){
     document.body.appendChild(btn); paint();
     if(enabled()&&'Notification' in window&&Notification.permission==='granted'){
-      getLocation(function(lat,lng){schedule(lat,lng);});
+      getLocation(function(lat,lng){schedule(lat,lng); if(window.qalamRegisterPush)window.qalamRegisterPush(lat,lng).catch(function(){});});
     }
     window.addEventListener('nai-notif-settings-changed',function(){
       if(enabled())getLocation(function(lat,lng){schedule(lat,lng);});
@@ -7915,6 +7918,37 @@ root.render(React.createElement(NourApp.default));
     });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init); else init();
+})();
+</script>
+<script>
+(function(){
+  var VAPID='BIYQdocIyVQVZtVoP8uy1N1JIRDNcSXoJzjM6FSzq9S1qBYIY4MNzbpjyKyURp6BI2OIdWrQBxfI2Wh_8IKDSMc';
+  var CONFIG={apiKey:'AIzaSyDDA4sYeVwdwI_wgJAJoYeiCqP847Dv2OA',authDomain:'nour-al-islam-c54df.firebaseapp.com',databaseURL:'https://nour-al-islam-c54df-default-rtdb.europe-west1.firebasedatabase.app',projectId:'nour-al-islam-c54df',storageBucket:'nour-al-islam-c54df.firebasestorage.app',messagingSenderId:'412727838375',appId:'1:412727838375:web:d37c3f2ce9158a5363fd82'};
+  var DB='https://nour-al-islam-c54df-default-rtdb.europe-west1.firebasedatabase.app';
+  function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+  function deviceId(){try{var id=localStorage.getItem('qalam_device_id');if(!id){id='d'+Math.random().toString(36).slice(2,12);localStorage.setItem('qalam_device_id',id);}return id;}catch(e){return 'd'+Math.random().toString(36).slice(2,12);}}
+  function userKey(){try{var n=(localStorage.getItem('nai_myname')||'invite').replace(/[.#$\[\]\/]/g,'_');return n||'invite';}catch(e){return 'invite';}}
+  window.qalamRegisterPush=function(lat,lng){
+    return loadScript('https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js')
+    .then(function(){return loadScript('https://www.gstatic.com/firebasejs/10.13.0/firebase-messaging-compat.js');})
+    .then(function(){
+      if(!firebase.apps.length)firebase.initializeApp(CONFIG);
+      return navigator.serviceWorker.register('firebase-messaging-sw.js');
+    })
+    .then(function(reg){
+      var messaging=firebase.messaging();
+      return messaging.getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});
+    })
+    .then(function(token){
+      if(!token)throw new Error('no-token');
+      var data={token:token,lat:lat,lng:lng,offset:5,updated:Date.now()};
+      return fetch(DB+'/push_tokens/'+encodeURIComponent(userKey())+'/'+deviceId()+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+      .then(function(r){if(!r.ok)throw new Error('db-'+r.status);return token;});
+    });
+  };
+  window.qalamUnregisterPush=function(){
+    return fetch(DB+'/push_tokens/'+encodeURIComponent(userKey())+'/'+deviceId()+'.json',{method:'DELETE'}).catch(function(){});
+  };
 })();
 </script>
 </body>

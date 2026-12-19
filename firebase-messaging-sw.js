@@ -12,13 +12,13 @@ importScripts("https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js
 importScripts("https://www.gstatic.com/firebasejs/10.13.0/firebase-messaging-compat.js");
 
 firebase.initializeApp({
-  apiKey: "AIzaSyA71syqtFOfDFseuqV9B-lVWhNlY1DxB_A",
-  authDomain: "nour-al-islam-b9969.firebaseapp.com",
+  apiKey: "AIzaSyDDA4sYeVwdwI_wgJAJoYeiCqP847Dv2OA",
+  authDomain: "nour-al-islam-c54df.firebaseapp.com",
   databaseURL: "https://nour-al-islam-c54df-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "nour-al-islam-b9969",
-  storageBucket: "nour-al-islam-b9969.firebasestorage.app",
-  messagingSenderId: "802128939449",
-  appId: "1:802128939449:web:b5df4c7a86deaa3b32ce68"
+  projectId: "nour-al-islam-c54df",
+  storageBucket: "nour-al-islam-c54df.firebasestorage.app",
+  messagingSenderId: "412727838375",
+  appId: "1:412727838375:web:d37c3f2ce9158a5363fd82"
 });
 
 const messaging = firebase.messaging();
