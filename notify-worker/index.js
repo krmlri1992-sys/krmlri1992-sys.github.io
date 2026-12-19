@@ -28,6 +28,7 @@ if (!serviceAccountRaw) {
 }
 
 const serviceAccount = JSON.parse(serviceAccountRaw);
+console.log("Projet de la clé robot:", serviceAccount.project_id);
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
