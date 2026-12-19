@@ -162,8 +162,8 @@ async function main() {
             try {
               await messaging.send({
                 token: info.token,
-                notification: { title, body },
-                webpush: { fcmOptions: { link: "./index.html" } }
+                data: { title, body },
+                webpush: { headers: { Urgency: "high", TTL: "3600" }, fcmOptions: { link: "./index.html" } }
               });
               if (!TEST_MODE) await sentRef.set(true);
               console.log(`Envoyé: ${userKey}/${deviceId} - ${prayerKey}`);
