@@ -170,7 +170,9 @@ async function main() {
             } catch (err) {
               if (
                 err.code === "messaging/registration-token-not-registered" ||
-                err.code === "messaging/invalid-registration-token"
+                err.code === "messaging/invalid-registration-token" ||
+                err.code === "messaging/mismatched-credential" ||
+                /SenderId mismatch/i.test(err.message || "")
               ) {
                 await db.ref(`push_tokens/${userKey}/${deviceId}`).remove();
                 console.log(`Token invalide supprimé: ${userKey}/${deviceId}`);
