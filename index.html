@@ -7933,11 +7933,13 @@ root.render(React.createElement(NourApp.default));
     .then(function(){return loadScript('https://www.gstatic.com/firebasejs/10.13.0/firebase-messaging-compat.js');})
     .then(function(){
       if(!firebase.apps.length)firebase.initializeApp(CONFIG);
-      return navigator.serviceWorker.register('firebase-messaging-sw.js');
+      return navigator.serviceWorker.register('firebase-messaging-sw.js').then(function(reg){return reg.update().then(function(){return reg;}).catch(function(){return reg;});});
     })
     .then(function(reg){
       var messaging=firebase.messaging();
-      return messaging.getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});
+      return messaging.deleteToken().catch(function(){}).then(function(){
+        return messaging.getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});
+      });
     })
     .then(function(token){
       if(!token)throw new Error('no-token');
