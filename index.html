@@ -7896,7 +7896,7 @@ root.render(React.createElement(NourApp.default));
       getLocation(function(lat,lng){
         schedule(lat,lng);
         window.qalamRegisterPush(lat,lng).then(function(){
-          alert('C\'est activé ✅ Tu recevras une notification 5 minutes avant chaque prière, même application fermée.');
+          alert('C\'est activé ✅ Tu recevras une notification avec vibration 5 minutes avant chaque prière, même application fermée. Si elle arrive sans vibration, va dans Paramètres du téléphone > Applications > Chrome > Notifications et mets ce site en Urgent avec vibration.');
         }).catch(function(err){
           alert('Rappels activés dans l\'application, mais l\'enregistrement pour les notifications fermée a échoué ('+err.message+'). Réessaie dans quelques minutes.');
         });
