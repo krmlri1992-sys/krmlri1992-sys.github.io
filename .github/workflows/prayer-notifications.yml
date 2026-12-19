@@ -3,9 +3,9 @@
   "name": "Prayer notifications",
   "on": {
     "schedule": [
-      { "cron": "*/15 * * * *" }
+      { "cron": "*/5 * * * *" }
     ],
-    "workflow_dispatch": {}
+    "workflow_dispatch": { "inputs": { "test": { "description": "Envoi test immédiat", "type": "boolean", "default": false } } }
   },
   "jobs": {
     "notify": {
@@ -14,7 +14,7 @@
         { "name": "Checkout repo", "uses": "actions/checkout@v4" },
         { "name": "Setup Node.js", "uses": "actions/setup-node@v4", "with": { "node-version": 20, "cache": "npm", "cache-dependency-path": "notify-worker/package.json" } },
         { "name": "Install dependencies", "working-directory": "notify-worker", "run": "npm install --omit=dev" },
-        { "name": "Send prayer notifications", "working-directory": "notify-worker", "env": { "FIREBASE_SERVICE_ACCOUNT": "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }, "run": "node index.js" }
+        { "name": "Send prayer notifications", "working-directory": "notify-worker", "env": { "FIREBASE_SERVICE_ACCOUNT": "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}", "TEST_MODE": "${{ inputs.test && '1' || '0' }}" }, "run": "node index.js" }
       ]
     }
   }
