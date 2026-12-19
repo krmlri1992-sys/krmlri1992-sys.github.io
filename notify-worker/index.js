@@ -18,7 +18,8 @@ const DATABASE_URL = "https://nour-al-islam-c54df-default-rtdb.europe-west1.fire
 // rater une priere, quitte a ce que la notification arrive avec un peu
 // de retard plutot que jamais. Le systeme anti-doublon (push_sent_log)
 // garantit qu'une seule notification est envoyee par priere et par jour.
-const WINDOW_MINUTES = 60;
+const WINDOW_MINUTES = 12;
+const TEST_MODE = process.env.TEST_MODE === "1";
 
 const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
 if (!serviceAccountRaw) {
@@ -140,14 +141,15 @@ async function main() {
         target.setUTCMinutes(target.getUTCMinutes() - offset);
         const delta = now.getTime() - target.getTime();
 
-        // La cible doit être passée depuis peu (dans la fenêtre de tolérance)
-        if (delta < 0 || delta >= windowMs) continue;
+        console.log(`Vérif ${userKey}/${deviceId} ${prayerKey}: cible ${target.toISOString()} delta ${Math.round(delta/60000)} min`);
+        if (!TEST_MODE && (delta < 0 || delta >= windowMs)) continue;
+        if (TEST_MODE && prayerKey !== "isha") continue;
 
         const sentRef = db.ref(`push_sent_log/${userKey}/${deviceId}/${dateKey}/${prayerKey}`);
         tasks.push(
           (async () => {
             const sentSnap = await sentRef.once("value");
-            if (sentSnap.exists()) return; // déjà envoyé aujourd'hui
+            if (!TEST_MODE && sentSnap.exists()) return;
 
             const label = PRAYER_LABELS[prayerKey];
             const title = `${label.emoji} ${label.fr}`;
@@ -162,7 +164,7 @@ async function main() {
                 notification: { title, body },
                 webpush: { fcmOptions: { link: "./index.html" } }
               });
-              await sentRef.set(true);
+              if (!TEST_MODE) await sentRef.set(true);
               console.log(`Envoyé: ${userKey}/${deviceId} - ${prayerKey}`);
             } catch (err) {
               if (
