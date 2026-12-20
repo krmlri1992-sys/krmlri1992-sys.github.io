@@ -88,11 +88,13 @@ function calcPrayerTimes(lat, lng, dateMs) {
     return { hh: hAdj, mm };
   }
 
-  const fajr = timeForAngle(12, false);
-  const dhuhr = noon + 2 / 60;
+  const nearToulouse = Math.hypot(lat - 43.6045, (lng - 1.4442) * 0.73) * 111 <= 60;
+  const fajr = timeForAngle(nearToulouse ? 15 : 18, false);
+  const dhuhr = noon + (nearToulouse ? 1 : 0) / 60;
   const asr = timeForAsr();
-  const maghrib = timeForAngle(0.833, true);
-  const isha = timeForAngle(12, true);
+  const maghribRaw = timeForAngle(0.833, true);
+  const maghrib = maghribRaw === null ? null : maghribRaw + (nearToulouse ? 5 : 0) / 60;
+  const isha = timeForAngle(15, true);
 
   const out = {};
   [
