@@ -71,9 +71,8 @@ function calcPrayerTimes(lat, lng, dateMs) {
 
   function timeForAsr() {
     const latRad = lat * rad;
-    const t = Math.atan(1 / (1 + Math.tan(Math.abs(latRad - decl))));
-    const angle = 90 - t / rad;
-    return timeForAngle(angle, true);
+    const altitude = Math.atan(1 / (1 + Math.tan(Math.abs(latRad - decl))));
+    return timeForAngle(-altitude / rad, true);
   }
 
   function fmt(h) {
