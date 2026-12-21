@@ -14,11 +14,12 @@ const DATABASE_URL = "https://nour-al-islam-c54df-default-rtdb.europe-west1.fire
 // pour ne pas rater une heure de prière entre deux exécutions.
 // GitHub Actions ne respecte pas toujours precisement l'intervalle du cron
 // (retards observes de 20 a 48+ minutes en periode de forte charge).
-// On elargit donc la fenetre de tolerance a 60 minutes pour ne jamais
+// Fenetre de rattrapage : 12 minutes apres la cible (le declencheur externe tourne chaque minute), pour ne jamais
 // rater une priere, quitte a ce que la notification arrive avec un peu
 // de retard plutot que jamais. Le systeme anti-doublon (push_sent_log)
 // garantit qu'une seule notification est envoyee par priere et par jour.
 const WINDOW_MINUTES = 12;
+const EARLY_SECONDS = 45; // le declencheur tourne vers :40 de chaque minute : on accepte de partir jusqu'a 45 s avant la cible plutot que d'attendre le run suivant
 const TEST_MODE = process.env.TEST_MODE === "1";
 
 const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -144,14 +145,27 @@ async function main() {
         const delta = now.getTime() - target.getTime();
 
         console.log(`Vérif ${userKey}/${deviceId} ${prayerKey}: cible ${target.toISOString()} delta ${Math.round(delta/60000)} min`);
-        if (!TEST_MODE && (delta < 0 || delta >= windowMs)) continue;
+        if (!TEST_MODE && (delta < -EARLY_SECONDS * 1000 || delta >= windowMs)) continue;
         if (TEST_MODE && prayerKey !== "isha") continue;
 
         const sentRef = db.ref(`push_sent_log/${userKey}/${deviceId}/${dateKey}/${prayerKey}`);
         tasks.push(
           (async () => {
-            const sentSnap = await sentRef.once("value");
-            if (!TEST_MODE && sentSnap.exists()) return;
+            // Deduplication atomique : on reserve l'envoi par transaction AVANT d'envoyer,
+        // pour que deux runs simultanes (doublon du declencheur) n'envoient pas en double.
+        // Une reservation "sending" de plus de 2 minutes est consideree comme abandonnee
+        // (run interrompu) et peut etre reprise dans la fenetre de rattrapage.
+        let claimed = TEST_MODE;
+        if (!TEST_MODE) {
+          const claim = await sentRef.transaction((current) => {
+            if (current === true) return; // deja envoye (ancien format)
+            if (current && current.status === "sent") return;
+            if (current && current.status === "sending" && Date.now() - (current.at || 0) < 120000) return;
+            return { status: "sending", at: Date.now() };
+          });
+          claimed = claim.committed;
+        }
+            if (!claimed) { console.log("Deja envoye ou en cours (deduplication) : " + userKey + "/" + deviceId + " - " + prayerKey); return; }
 
             const label = PRAYER_LABELS[prayerKey];
             const title = `${label.emoji} ${label.fr}`;
@@ -161,14 +175,17 @@ async function main() {
                 : `C'est l'heure de la prière ${label.fr}`;
 
             try {
-              await messaging.send({
+              const messageId = await messaging.send({
                 token: info.token,
-                data: { title, body },
-                webpush: { headers: { Urgency: "high", TTL: "3600" }, fcmOptions: { link: "./index.html" } }
+                data: { title, body, prayer: prayerKey, tag: "qalam-" + prayerKey, url: "./index.html", date: dateKey, target: target.toISOString() },
+                webpush: { headers: { Urgency: "high", TTL: "900" }, fcmOptions: { link: "./index.html" } }
               });
-              if (!TEST_MODE) await sentRef.set(true);
-              console.log(`Envoyé: ${userKey}/${deviceId} - ${prayerKey}`);
+              if (!TEST_MODE) await sentRef.set({ status: "sent", at: Date.now(), messageId: messageId });
+              console.log(`Envoyé: ${userKey}/${deviceId} - ${prayerKey} (${messageId})`);
             } catch (err) {
+            // Echec d'envoi : on libere la reservation pour qu'un run suivant,
+            // encore dans la fenetre de rattrapage, puisse reessayer.
+            if (!TEST_MODE) await sentRef.remove().catch(() => {});
               if (
                 err.code === "messaging/registration-token-not-registered" ||
                 err.code === "messaging/invalid-registration-token" ||
