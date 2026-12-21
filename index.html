@@ -7807,7 +7807,7 @@ window.COMPANIONS_AUDIOS={
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(React.createElement(NourApp.default));
   </script>
-  <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=12').catch(()=>{});}</script>
+  <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=13').catch(()=>{});}</script>
 <script>
 (function(){
   var KEY='qalam_notif_5min';
@@ -7838,29 +7838,61 @@ root.render(React.createElement(NourApp.default));
   }
   var timers=[];
   function clearTimers(){timers.forEach(clearTimeout); timers=[];}
-  function show(name,timeStr){
-    var title='🕌 '+name+' dans 5 minutes';
-    var body='La prière de '+name+' est à '+timeStr+'. Prépare-toi 🤲';
+  function show(name,timeStr,late){if(navigator.vibrate)try{navigator.vibrate([300,150,300,150,600]);}catch(e){}
+    var title=late?'🕌 '+name+" : c'est l'heure":'🕌 '+name+' dans 5 minutes';
+    var body=late?'La prière de '+name+' est à '+timeStr+'.':'La prière de '+name+' est à '+timeStr+'. Prépare-toi 🤲';
     if('serviceWorker' in navigator){
       navigator.serviceWorker.ready.then(function(reg){
-        reg.showNotification(title,{body:body,icon:'icon-192.png',badge:'icon-192.png',tag:'qalam-'+name,vibrate:[200,100,200]});
+        reg.showNotification(title,{body:body,icon:'icon-192.png',badge:'icon-192.png',tag:'qalam-'+name.toLowerCase(),vibrate:[300,150,300,150,600],renotify:true,requireInteraction:true});
       }).catch(function(){ try{new Notification(title,{body:body});}catch(e){} });
     } else { try{new Notification(title,{body:body});}catch(e){} }
   }
-  function schedule(lat,lng){
-    clearTimers();
+  // Alarmes locales (equivalent web, en plus du push serveur) : minuteurs
+// programmes 7 jours a l'avance, reprogrammes a chaque ouverture, retour
+// au premier plan, changement de reglage et toutes les 6 heures tant que
+// l'app vit. Limite web : si Android tue l'app/le navigateur, les
+// minuteurs meurent avec elle (pas d'AlarmManager en PWA/TWA) ; le push
+// serveur reste alors le filet de securite.
+function alarmKey(day,name){return 'qalam-local-'+day.getFullYear()+'-'+(day.getMonth()+1)+'-'+day.getDate()+'-'+name;}
+function markShown(day,name){try{localStorage.setItem(alarmKey(day,name),'1');}catch(e){}}
+function wasShown(day,name){try{return localStorage.getItem(alarmKey(day,name))==='1';}catch(e){return false;}}
+function showAlarmStatus(next){
+ if(!enabled()||!next||!document.body)return;
+ var el=document.getElementById('qalam-alarm-status');
+ if(!el){el=document.createElement('div');el.id='qalam-alarm-status';el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:9999;background:#0b3d2e;color:#fff;padding:6px 12px;border-radius:999px;font:12px system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;max-width:92vw;text-align:center';el.onclick=function(){el.style.display='none';};document.body.appendChild(el);}
+ var label=LABELS[next.name]||next.name;var d=next.fire;var today=new Date();
+ var when=(d.getDate()===today.getDate()&&d.getMonth()===today.getMonth()&&d.getFullYear()===today.getFullYear())?"aujourd'hui":d.toLocaleDateString('fr-FR',{weekday:'long'});
+ el.textContent='🔔 Alarme locale : '+label+' '+when+' à '+next.time+' (5 min avant)'+(Notification.permission==='granted'?'':' — activez les notifications');
+ el.style.display='block';
+ try{localStorage.setItem('qalam-next-local-alarm',JSON.stringify({name:next.name,time:next.time,fire:next.fire.getTime()}));}catch(e){}
+ console.log('[QALAM] Prochaine alarme locale',next.name,next.fire.toISOString());
+}
+function scheduleTrigger(name,time,fire){
+ // Notification Triggers (Chrome, si disponible) : notification programmee
+ // par le navigateur, qui peut sonner meme app fermee. Sinon, rien : le
+ // minuteur setTimeout + le push serveur prennent le relais.
+ try{
+  if(!('TimestampTrigger' in window)||!('showTrigger' in Notification.prototype)||Notification.permission!=='granted')return;
+  navigator.serviceWorker.ready.then(function(r){var label=LABELS[name]||name;return r.showNotification(label+' dans 5 minutes',{body:'La prière de '+label+' est à '+time+'. Prépare-toi.',icon:'icon-192.png',badge:'icon-192.png',tag:'qalam-'+name.toLowerCase(),renotify:true,requireInteraction:true,vibrate:[300,150,300,150,600],showTrigger:new TimestampTrigger(fire.getTime()),data:{url:'./index.html'}});}).catch(function(){});
+ }catch(e){}
+}
+function schedule(lat,lng){
+    clearTimers();var nextAlarm=null;timers.push(setTimeout(function(){schedule(lat,lng);},6*3600*1000));
     var opts=nearToulouse(lat,lng)?{fajr:15,isha:15,dhuhrAdd:1,maghribAdd:5}:{};
     var now=new Date();
-    [0,1].forEach(function(offset){
+    [0,1,2,3,4,5,6].forEach(function(offset){
       var day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset);
       calc(lat,lng,day.getTime(),opts).forEach(function(p){
         if(p[1]===null||isNaN(p[1]))return;
         var prayer=new Date(day.getFullYear(),day.getMonth(),day.getDate(),0,Math.round(p[1]*60));
         var fire=new Date(prayer.getTime()-5*60000);
         var delay=fire-Date.now();
-        if(delay>0 && delay<36*3600*1000){
+var hhA=('0'+prayer.getHours()).slice(-2),mmA=('0'+prayer.getMinutes()).slice(-2);
+if(delay>0){scheduleTrigger(p[0],hhA+':'+mmA,fire);if(!nextAlarm){nextAlarm={name:p[0],time:hhA+':'+mmA,fire:fire};showAlarmStatus(nextAlarm);}}
+else if(Date.now()<=prayer.getTime()+2*60000&&!wasShown(day,p[0])){markShown(day,p[0]);show(p[0],hhA+':'+mmA,true);}
+        if(delay>0 && delay<7*24*3600*1000){
           var hh=String(prayer.getHours()).padStart(2,'0'), mm=String(prayer.getMinutes()).padStart(2,'0');
-          timers.push(setTimeout(function(){show(p[0],hh+':'+mm); schedule(lat,lng);},delay));
+          timers.push(setTimeout(function(){markShown(day,p[0]);show(p[0],hh+':'+mm);schedule(lat,lng);},delay));
         }
       });
     });
@@ -7933,7 +7965,7 @@ root.render(React.createElement(NourApp.default));
     .then(function(){return loadScript('https://www.gstatic.com/firebasejs/10.13.0/firebase-messaging-compat.js');})
     .then(function(){
       if(!firebase.apps.length)firebase.initializeApp(CONFIG);
-      return navigator.serviceWorker.register('firebase-messaging-sw.js?v=20261221a');
+      return navigator.serviceWorker.register('sw.js?v=13');
     })
     .then(function(reg){
       var messaging=firebase.messaging();
