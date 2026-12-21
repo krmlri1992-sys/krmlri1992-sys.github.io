@@ -7909,11 +7909,11 @@ root.render(React.createElement(NourApp.default));
       getLocation(function(lat,lng){schedule(lat,lng); if(window.qalamRegisterPush)window.qalamRegisterPush(lat,lng).catch(function(){});});
     }
     window.addEventListener('nai-notif-settings-changed',function(){
-      if(enabled())getLocation(function(lat,lng){schedule(lat,lng);});
+      if(enabled())getLocation(function(lat,lng){schedule(lat,lng);if(window.qalamRegisterPush)window.qalamRegisterPush(lat,lng).catch(function(){});});
     });
     document.addEventListener('visibilitychange',function(){
       if(!document.hidden&&enabled()&&'Notification' in window&&Notification.permission==='granted'){
-        getLocation(function(lat,lng){schedule(lat,lng);});
+        getLocation(function(lat,lng){schedule(lat,lng);if(window.qalamRegisterPush)window.qalamRegisterPush(lat,lng).catch(function(){});});
       }
     });
   }
@@ -7933,10 +7933,19 @@ root.render(React.createElement(NourApp.default));
     .then(function(){return loadScript('https://www.gstatic.com/firebasejs/10.13.0/firebase-messaging-compat.js');})
     .then(function(){
       if(!firebase.apps.length)firebase.initializeApp(CONFIG);
-      return navigator.serviceWorker.register('firebase-messaging-sw.js?v=20261219b');
+      return navigator.serviceWorker.register('firebase-messaging-sw.js?v=20261221a');
     })
     .then(function(reg){
       var messaging=firebase.messaging();
+// App ouverte au premier plan, FCM transmet le message a la page au lieu
+// de l'afficher : sans ce handler, rien ne se passait. Meme tag que le
+// service worker et le minuteur local : un seul affichage, avec vibration.
+if(!window.__qalamOnMessage){window.__qalamOnMessage=1;messaging.onMessage(function(payload){
+var d=(payload&&payload.data)||{};
+var tag=d.tag||('qalam-'+(d.prayer||'priere'));
+if(navigator.vibrate)try{navigator.vibrate([300,150,300,150,600]);}catch(e){}
+navigator.serviceWorker.ready.then(function(r){return r.showNotification(d.title||'QALAM',{body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:tag,renotify:true,requireInteraction:true,vibrate:[300,150,300,150,600],data:{url:d.url||'./index.html'}});}).catch(function(){});
+});}
       return messaging.getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});
     })
     .then(function(token){
