@@ -1,12 +1,53 @@
-// QALAM — Service Worker
-// Rend l'application utilisable hors ligne en mettant en cache
-// la coquille de l'app (HTML/CSS/JS) et les librairies externes,
-// et en gardant en cache la dernière réponse connue des appels réseau
-// (Firebase, horaires de prière, etc.) pour un affichage dégradé hors ligne.
+// QALAM - Service Worker UNIQUE : cache hors ligne + notifications push
+// + alarmes locales (affichage via showNotification depuis la page).
+// Avant, deux service workers se disputaient le meme scope : sw.js (cache)
+// et firebase-messaging-sw.js (push), enregistres tour a tour par la page.
+// Desormais un seul enregistrement (sw.js) fait tout, ce qui rend
+// l'abonnement push et les alarmes locales stables.
+// IMPORTANT : l'ecouteur "push" est enregistre EN PREMIER, avant le SDK
+// Firebase, pour afficher la notification meme app ouverte au premier plan
+// (le SDK, sinon, transmet le message a la page sans l'afficher).
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (e) { payload = {}; }
+  const d = payload.data || {};
+  const n = payload.notification || {};
+  if (!d.title && !n.title && !d.body && !n.body) return;
+  const title = d.title || n.title || "QALAM";
+  const body = d.body || n.body || "";
+  const tag = d.tag || ("qalam-" + (d.prayer || "priere"));
+  const url = d.url || (payload.fcmOptions && payload.fcmOptions.link) || "./index.html";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: body,
+      icon: "icon-192.png",
+      badge: "icon-192.png",
+      tag: tag,
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [300, 150, 300, 150, 600],
+      timestamp: Date.now(),
+      data: { url: url, prayer: d.prayer || "", tag: tag }
+    })
+  );
+  event.stopImmediatePropagation();
+});
 
-const CACHE_VERSION = "qalam-cache-v2";
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "./index.html";
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ("focus" in client) return client.focus();
+      }
+      return clients.openWindow(url);
+    })
+  );
+});
 
-// Fichiers/ressources essentielles à précharger dès l'installation
+// ----- Cache hors ligne (comportement historique conserve) -----
+const CACHE_VERSION = "qalam-cache-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -22,98 +63,83 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_VERSION).then((cache) =>
-      Promise.all(
-        APP_SHELL.map((url) =>
-          cache.add(url).catch(() => {
-            // On ignore silencieusement une ressource qui échouerait
-            // au préchargement (ex: hors ligne dès la 1ère installation)
-          })
-        )
-      )
+      Promise.all(APP_SHELL.map((url) => cache.add(url).catch(() => {})))
     )
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key !== CACHE_VERSION)
-            .map((key) => caches.delete(key))
-        )
-      )
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if ("focus" in client) return client.focus();
-      }
-      if (self.clients.openWindow) return self.clients.openWindow("./index.html");
-    })
+    Promise.all([
+      caches.keys().then((keys) =>
+        Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k)))
+      ),
+      clients.claim()
+    ])
   );
 });
 
 self.addEventListener("fetch", (event) => {
-  const { request } = event;
-
-  // On ne gère que les requêtes GET
-  if (request.method !== "GET") return;
-
-  // 1) Navigation (chargement de la page elle-même) :
-  //    réseau en priorité pour avoir la dernière version,
-  //    repli sur le cache si hors ligne.
-  if (request.mode === "navigate") {
+  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  // Navigation : reseau d'abord (page a jour), cache en secours hors ligne.
+  if (event.request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-          return response;
+      fetch(event.request)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_VERSION).then((cache) => cache.put("./index.html", copy));
+          return res;
         })
-        .catch(() => caches.match("./index.html").then((r) => r || caches.match("./")))
+        .catch(() => caches.match("./index.html"))
     );
     return;
   }
-
-  // 2) Ressources de la coquille (librairies CDN, manifest, icône) :
-  //    cache en priorité, réseau en secours.
-  const isShellAsset = APP_SHELL.some((asset) => request.url.includes(asset.replace("./", "")));
-  if (isShellAsset) {
+  // Ressources de la coquille (meme origine) : cache d'abord, reseau ensuite.
+  if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((response) => {
-            const copy = response.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-            return response;
+      caches.match(event.request).then((cached) => {
+        const network = fetch(event.request)
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE_VERSION).then((cache) => cache.put(event.request, copy));
+            }
+            return res;
           })
-      )
+          .catch(() => cached);
+        return cached || network;
+      })
     );
     return;
   }
-
-  // 3) Tout le reste (API Firebase, horaires de prière Aladhan, etc.) :
-  //    réseau en priorité pour avoir des données à jour,
-  //    mais on garde toujours la dernière réponse en cache
-  //    pour pouvoir l'afficher si l'utilisateur passe hors ligne.
+  // Reste (librairies externes, appels reseau) : reseau d'abord,
+  // derniere reponse connue en secours hors ligne.
   event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response && response.status === 200 && request.url.startsWith("http")) {
-          const copy = response.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy)).catch(() => {});
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_VERSION).then((cache) => cache.put(event.request, copy));
         }
-        return response;
+        return res;
       })
-      .catch(() => caches.match(request))
+      .catch(() => caches.match(event.request))
   );
 });
+
+// ----- SDK Firebase : abonnement push / token FCM -----
+// Aucun onBackgroundMessage : l'affichage est fait par l'ecouteur "push"
+// ci-dessus, une seule fois, app ouverte ou fermee.
+importScripts("https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/10.13.0/firebase-messaging-compat.js");
+firebase.initializeApp({
+  apiKey: "AIzaSyDDA4sYeVwdwI_wgJAJoYeiCqP847Dv2OA",
+  authDomain: "nour-al-islam-c54df.firebaseapp.com",
+  databaseURL: "https://nour-al-islam-c54df-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "nour-al-islam-c54df",
+  storageBucket: "nour-al-islam-c54df.firebasestorage.app",
+  messagingSenderId: "412727838375",
+  appId: "1:412727838375:web:d37c3f2ce9158a5363fd82"
+});
+firebase.messaging();
