@@ -7862,7 +7862,7 @@ function showAlarmStatus(next){
  if(!el){el=document.createElement('div');el.id='qalam-alarm-status';el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:9999;background:#0b3d2e;color:#fff;padding:6px 12px;border-radius:999px;font:12px system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;max-width:92vw;text-align:center';el.onclick=function(){el.style.display='none';};document.body.appendChild(el);}
  var label=LABELS[next.name]||next.name;var d=next.fire;var today=new Date();
  var when=(d.getDate()===today.getDate()&&d.getMonth()===today.getMonth()&&d.getFullYear()===today.getFullYear())?"aujourd'hui":d.toLocaleDateString('fr-FR',{weekday:'long'});
- el.textContent='🔔 Alarme locale : '+label+' '+when+' à '+next.time+' (5 min avant)'+(Notification.permission==='granted'?'':' — activez les notifications');
+ var fireTime=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);el.textContent='🔔 Alarme locale '+label+' : '+when+' '+fireTime+' (prière '+next.time+')'+(Notification.permission==='granted'?'':' — activez les notifications');
  el.style.display='block';
  try{localStorage.setItem('qalam-next-local-alarm',JSON.stringify({name:next.name,time:next.time,fire:next.fire.getTime()}));}catch(e){}
  console.log('[QALAM] Prochaine alarme locale',next.name,next.fire.toISOString());
