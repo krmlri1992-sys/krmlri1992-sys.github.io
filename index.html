@@ -168,7 +168,7 @@ var NourApp = (() => {
     const sinDec = Math.sin(e) * Math.sin(L);
     const dec = Math.asin(sinDec);
     const RA = toDeg(Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L))) / 15;
-    const EqT = (q / 15 - (RA + 24) % 24) * 60;
+    let eqtH = q / 15 - (RA + 24) % 24; if (eqtH > 12) eqtH -= 24; if (eqtH < -12) eqtH += 24; const EqT = eqtH * 60;
     const transit = 12 - lng / 15 - EqT / 60 - new Date(date).getTimezoneOffset() / 60;
     const hourAngle = (angle) => {
       const cosH = (-Math.sin(toRad(angle)) - Math.sin(toRad(lat)) * sinDec) / (Math.cos(toRad(lat)) * Math.cos(dec));
@@ -230,8 +230,8 @@ var NourApp = (() => {
   function autoCalcMethod(lat, lng) {
     const inBox = (la1, la2, lo1, lo2) => lat >= la1 && lat <= la2 && lng >= lo1 && lng <= lo2;
     if (isNearToulouse(lat, lng)) return "local";
-    if (inBox(22, 26.5, 51, 56.5)) return "dubai";
     if (inBox(24.4, 26.3, 50.7, 51.7)) return "qatar";
+    if (inBox(22, 26.5, 51, 56.5)) return "dubai";
     if (inBox(28.5, 30.1, 46.5, 48.5)) return "kuwait";
     if (inBox(22, 31.8, 24.7, 35)) return "egypt";
     if (inBox(16, 32.5, 34.5, 55.7)) return "makkah";
@@ -4655,7 +4655,7 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
           /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text)", fontSize: 15, lineHeight: 1.6, margin: 0 } }, v.fr),
         ),
         // Options affichage
-        /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" } },
+        /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", position: "relative", zIndex: 3 } },
           (lang === "en" ? [["ar", "Arabic", "#ffd700"], ["ph", "Phonetic", "#00cfff"], ["fr", "Translation", "#00ff88"]] : [["ar", "Arabe", "#ffd700"], ["ph", "Phon\xE9tique", "#00cfff"], ["fr", "Fran\xE7ais", "#00ff88"]]).map(([k, label, color]) =>
             /* @__PURE__ */ React.createElement("button", {
               key: k,
@@ -4716,6 +4716,7 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
       setMethodSel(sel);
       try { localStorage.setItem("nai_calc_method", sel); } catch(e) {}
       try { if (window.QalamNative && window.QalamNative.setCalcMethod) window.QalamNative.setCalcMethod(sel); } catch(e) {}
+      try { window.dispatchEvent(new Event("nai-notif-settings-changed")); } catch(e) {}
       if (coords) fetchTimes(coords.lat, coords.lng, sel);
     };
     (0, import_react.useEffect)(() => {
@@ -5866,7 +5867,7 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
       if (level === "facile") jobs.push(saveScoreOnline(name, newBest, 1, newStreak, "quiz_facile"));
       else if (level === "moyen") jobs.push(saveScoreOnline(name, newBest, 1, newStreak, "quiz_moyen"));
       else if (level === "difficile") jobs.push(saveScoreOnline(name, newBest, 1, newStreak, "quiz_difficile"));
-      else if (level === "thematique" && cat) jobs.push(saveScoreOnline(name, newBest, 1, newStreak, `quiz_${cat.toLowerCase().replace(/[^a-z]/g, "")}`));
+      else if (level === "thematic" && cat) jobs.push(saveScoreOnline(name, newBest, 1, newStreak, `quiz_${cat.toLowerCase().replace(/[^a-z]/g, "")}`));
       return Promise.all(jobs.map((p) => p.catch(() => false))).then((r) => r.every(Boolean));
     };
     const reset = () => {
@@ -7282,9 +7283,10 @@ var HADITH_STORIES_EN = [
       return /* @__PURE__ */ React.createElement(NeonCard, { key: a.n, color, onClick: () => setSelected(a.n - 1), style: { padding: "12px 10px", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, marginBottom: 6 } }, /* @__PURE__ */ React.createElement("span", { style: { background: color, color: "#000", fontSize: 9, fontWeight: 800, borderRadius: 20, padding: "1px 6px", flexShrink: 0 } }, a.n)), /* @__PURE__ */ React.createElement("p", { style: { fontFamily: "'Amiri',serif", fontSize: 20, color, direction: "rtl", margin: "0 0 4px", lineHeight: 1.2 } }, a.ar), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text)", fontWeight: 700, fontSize: 14, margin: "0 0 2px" } }, a.ph), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub2)", fontSize: 13, margin: 0, lineHeight: 1.3 } }, lang === "en" && a.en ? a.en : a.fr));
     })));
   }
-  var MOTS_INTERDITS = ["merde", "putain", "connard", "connasse", "salope", "pute", "bite", "couille", "encul\xE9", "baise", "sex", "porn", "haram", "kafir", "juif", "nazi", "hitler", "nigger", "fuck", "shit", "ass", "bitch", "damn", "cunt"];
+  var MOTS_INTERDITS = ["merde", "putain", "connard", "connasse", "salope", "pute", "bite", "couille", "encul\xE9", "baise", "sex", "porn", "haram", "kafir", "juif", "nazi", "hitler", "nigger", "fuck", "shit", "bitch", "damn", "cunt"];
   function pseudoValide(p) {
     const lower = p.toLowerCase();
+    if (/(^|[^a-z])ass([^a-z]|$)/.test(lower)) return false;
     return !MOTS_INTERDITS.some((m) => lower.includes(m));
   }
   function loadTheme() {
@@ -7464,6 +7466,7 @@ var HADITH_STORIES_EN = [
   }
   function App() {
     const [page, setPage] = (0, import_react.useState)("home");
+    (0, import_react.useEffect)(() => { try { window.scrollTo(0, 0); } catch(e) {} }, [page]);
     (0, import_react.useEffect)(() => {
       const pingSupabase = async () => {
         try {
@@ -7894,7 +7897,7 @@ root.render(React.createElement(NourApp.default));
     var L=toRad((q+1.915*Math.sin(g)+0.02*Math.sin(2*g))%360), e=toRad(23.439-0.00000036*D);
     var sinDec=Math.sin(e)*Math.sin(L), dec=Math.asin(sinDec);
     var RA=toDeg(Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)))/15;
-    var EqT=(q/15-(RA+24)%24)*60;
+    var eqtH=q/15-(RA+24)%24; if(eqtH>12)eqtH-=24; if(eqtH<-12)eqtH+=24; var EqT=eqtH*60;
     var transit=12-lng/15-EqT/60-new Date(date).getTimezoneOffset()/60;
     function hourAngle(angle){var cosH=(-Math.sin(toRad(angle))-Math.sin(toRad(lat))*sinDec)/(Math.cos(toRad(lat))*Math.cos(dec)); if(Math.abs(cosH)>1)return null; return toDeg(Math.acos(cosH))/15;}
     function asrAngle(){var a=Math.atan(1/(1+Math.tan(Math.abs(toRad(lat)-dec)))); var cosH=(Math.sin(a)-Math.sin(toRad(lat))*sinDec)/(Math.cos(toRad(lat))*Math.cos(dec)); if(Math.abs(cosH)>1)return null; return toDeg(Math.acos(cosH))/15;}
@@ -7903,7 +7906,7 @@ root.render(React.createElement(NourApp.default));
       ['Dhuhr', transit+(o.dhuhrAdd||0)/60],
       ['Asr', transit+asrAngle()],
       ['Maghrib', transit+hourAngle(0.833)+(o.maghribAdd||0)/60],
-      ['Isha', transit+hourAngle(ISHA)]
+      ['Isha', o.ishaMinutes?transit+hourAngle(0.833)+o.ishaMinutes/60+(o.maghribAdd||0)/60:transit+hourAngle(ISHA)]
     ];
   }
   function nearToulouse(lat,lng){
@@ -7911,6 +7914,26 @@ root.render(React.createElement(NourApp.default));
     var a=Math.sin(dLat/2)**2+Math.cos(rad(43.6045))*Math.cos(rad(lat))*Math.sin(dLng/2)**2;
     return 2*6371*Math.asin(Math.sqrt(a))<=60;
   }
+  var LABELS={Fajr:'Fajr',Dhuhr:'Dhuhr',Asr:'Asr',Maghrib:'Maghrib',Isha:'Isha'};
+  var METHODS={local:{fajr:15,isha:15,dhuhrAdd:1,maghribAdd:5},uoif:{fajr:12,isha:12},mwl:{fajr:18,isha:17},isna:{fajr:15,isha:15},egypt:{fajr:19.5,isha:17.5},makkah:{fajr:18.5,ishaMinutes:90},karachi:{fajr:18,isha:18},dubai:{fajr:18.2,isha:18.2},kuwait:{fajr:18,isha:17.5},qatar:{fajr:18,ishaMinutes:90},singapore:{fajr:20,isha:18},turkey:{fajr:18,isha:17},tehran:{fajr:17.7,isha:14},morocco:{fajr:19,isha:17},maghreb:{fajr:18,isha:17}};
+  function autoMethod(lat,lng){function inBox(a,b,c,d){return lat>=a&&lat<=b&&lng>=c&&lng<=d;}
+    if(nearToulouse(lat,lng))return'local';
+    if(inBox(24.4,26.3,50.7,51.7))return'qatar';
+    if(inBox(22,26.5,51,56.5))return'dubai';
+    if(inBox(28.5,30.1,46.5,48.5))return'kuwait';
+    if(inBox(22,31.8,24.7,35))return'egypt';
+    if(inBox(16,32.5,34.5,55.7))return'makkah';
+    if(inBox(36,42.2,26,45))return'turkey';
+    if(inBox(24.5,40,44,63.5))return'tehran';
+    if(inBox(5,37.5,61,97.5))return'karachi';
+    if(inBox(-11,7.5,95,141))return'singapore';
+    if(inBox(27.5,36,-17,-1))return'morocco';
+    if(inBox(18.9,37.3,-8.7,12))return'maghreb';
+    if(inBox(41,51.2,-5.5,10))return'uoif';
+    if(inBox(7,72,-170,-52))return'isna';
+    return'mwl';}
+  function methodOpts(lat,lng){var sel='auto';try{sel=localStorage.getItem('nai_calc_method')||'auto';}catch(e){}
+    var id=(sel&&sel!=='auto'&&METHODS[sel])?sel:autoMethod(lat,lng);return METHODS[id];}
   var timers=[];
   function clearTimers(){timers.forEach(clearTimeout); timers=[];}
   function show(name,timeStr,late){if(navigator.vibrate)try{navigator.vibrate([300,150,300,150,600]);}catch(e){}
@@ -7953,7 +7976,7 @@ function scheduleTrigger(name,time,fire){
 }
 function schedule(lat,lng){
     clearTimers();var nextAlarm=null;timers.push(setTimeout(function(){schedule(lat,lng);},6*3600*1000));
-    var opts=nearToulouse(lat,lng)?{fajr:15,isha:15,dhuhrAdd:1,maghribAdd:5}:{};
+    var opts=methodOpts(lat,lng);
     var now=new Date();
     [0,1,2,3,4,5,6].forEach(function(offset){
       var day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset);
@@ -7975,7 +7998,7 @@ else if(Date.now()<=prayer.getTime()+2*60000&&!wasShown(day,p[0])){markShown(day
   function getLocation(cb){
     try{
       var saved=JSON.parse(localStorage.getItem('nai_last_location')||'null');
-      if(saved&&saved.lat&&saved.lng){cb(saved.lat,saved.lng); return;}
+      if(saved&&saved.lat&&saved.lng&&saved.ts&&(Date.now()-saved.ts)<24*3600*1000){cb(saved.lat,saved.lng); return;}
     }catch(e){}
     if(navigator.geolocation){
       navigator.geolocation.getCurrentPosition(function(pos){
