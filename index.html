@@ -197,16 +197,60 @@ var NourApp = (() => {
       dhuhr: fmt(transit + (o.dhuhrAdd || 0) / 60),
       asr: hAsr ? fmt(transit + hAsr) : "--:--",
       maghrib: hMaghrib ? fmt(transit + hMaghrib + (o.maghribAdd || 0) / 60) : "--:--",
-      isha: hIsha ? fmt(transit + hIsha) : "--:--"
+      isha: o.ishaMinutes ? fmt(transit + (hMaghrib || 0) + o.ishaMinutes / 60) : hIsha ? fmt(transit + hIsha) : "--:--"
     };
   }
-  // Méthode de calcul locale (Toulouse) : Fajr et Isha à 15 degrés, Dhuhr +1 min, Maghrib = coucher du soleil +5 min, Asr standard.
-  var MIRAIL = { lat: 43.6045, lng: 1.4442, radiusKm: 60 };
-  var MIRAIL_OPTS = { fajr: 15, isha: 15, dhuhrAdd: 1, maghribAdd: 5 };
+  // Méthodes de calcul des horaires selon la région (angles Fajr/Isha).
+  // Près de Toulouse : méthode locale 15°/15°, Dhuhr +1, Maghrib +5 (inchangé).
+  // Ailleurs : méthode standard du pays/région, sans décalage. Même logique
+  // que l'application native (PrayerCalculator.kt) pour des alarmes identiques.
+  var TOULOUSE = { lat: 43.6045, lng: 1.4442, radiusKm: 60 };
+  var CALC_METHODS = {
+    local:    { fr: "Méthode locale (15°)", en: "Local method (15°)", fajr: 15, isha: 15, dhuhrAdd: 1, maghribAdd: 5 },
+    uoif:     { fr: "France — UOIF (12°)", en: "France — UOIF (12°)", fajr: 12, isha: 12 },
+    mwl:      { fr: "Ligue islamique mondiale (18°/17°)", en: "Muslim World League (18°/17°)", fajr: 18, isha: 17 },
+    isna:     { fr: "Amérique du Nord — ISNA (15°)", en: "North America — ISNA (15°)", fajr: 15, isha: 15 },
+    egypt:    { fr: "Égypte (19,5°/17,5°)", en: "Egypt (19.5°/17.5°)", fajr: 19.5, isha: 17.5 },
+    makkah:   { fr: "La Mecque (18,5°, Isha +90 min)", en: "Makkah (18.5°, Isha +90 min)", fajr: 18.5, ishaMinutes: 90 },
+    karachi:  { fr: "Karachi (18°/18°)", en: "Karachi (18°/18°)", fajr: 18, isha: 18 },
+    dubai:    { fr: "Émirats — Dubaï (18,2°)", en: "UAE — Dubai (18.2°)", fajr: 18.2, isha: 18.2 },
+    kuwait:   { fr: "Koweït (18°/17,5°)", en: "Kuwait (18°/17.5°)", fajr: 18, isha: 17.5 },
+    qatar:    { fr: "Qatar (18°, Isha +90 min)", en: "Qatar (18°, Isha +90 min)", fajr: 18, ishaMinutes: 90 },
+    singapore:{ fr: "Singapour / Malaisie / Indonésie (20°/18°)", en: "Singapore / Malaysia / Indonesia (20°/18°)", fajr: 20, isha: 18 },
+    turkey:   { fr: "Turquie — Diyanet (18°/17°)", en: "Turkey — Diyanet (18°/17°)", fajr: 18, isha: 17 },
+    tehran:   { fr: "Téhéran (17,7°/14°)", en: "Tehran (17.7°/14°)", fajr: 17.7, isha: 14 },
+    morocco:  { fr: "Maroc (19°/17°)", en: "Morocco (19°/17°)", fajr: 19, isha: 17 },
+    maghreb:  { fr: "Algérie / Tunisie (18°/17°)", en: "Algeria / Tunisia (18°/17°)", fajr: 18, isha: 17 }
+  };
   function isNearToulouse(lat, lng) {
-    const rad = (x) => x * Math.PI / 180, dLat = rad(lat - MIRAIL.lat), dLng = rad(lng - MIRAIL.lng);
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(MIRAIL.lat)) * Math.cos(rad(lat)) * Math.sin(dLng / 2) ** 2;
-    return 2 * 6371 * Math.asin(Math.sqrt(a)) <= MIRAIL.radiusKm;
+    const rad = (x) => x * Math.PI / 180, dLat = rad(lat - TOULOUSE.lat), dLng = rad(lng - TOULOUSE.lng);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(TOULOUSE.lat)) * Math.cos(rad(lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(a)) <= TOULOUSE.radiusKm;
+  }
+  function autoCalcMethod(lat, lng) {
+    const inBox = (la1, la2, lo1, lo2) => lat >= la1 && lat <= la2 && lng >= lo1 && lng <= lo2;
+    if (isNearToulouse(lat, lng)) return "local";
+    if (inBox(22, 26.5, 51, 56.5)) return "dubai";
+    if (inBox(24.4, 26.3, 50.7, 51.7)) return "qatar";
+    if (inBox(28.5, 30.1, 46.5, 48.5)) return "kuwait";
+    if (inBox(22, 31.8, 24.7, 35)) return "egypt";
+    if (inBox(16, 32.5, 34.5, 55.7)) return "makkah";
+    if (inBox(36, 42.2, 26, 45)) return "turkey";
+    if (inBox(24.5, 40, 44, 63.5)) return "tehran";
+    if (inBox(5, 37.5, 61, 97.5)) return "karachi";
+    if (inBox(-11, 7.5, 95, 141)) return "singapore";
+    if (inBox(27.5, 36, -17, -1)) return "morocco";
+    if (inBox(18.9, 37.3, -8.7, 12)) return "maghreb";
+    if (inBox(41, 51.2, -5.5, 10)) return "uoif";
+    if (inBox(7, 72, -170, -52)) return "isna";
+    return "mwl";
+  }
+  function loadCalcMethod() {
+    try { return localStorage.getItem("nai_calc_method") || "auto"; } catch(e) { return "auto"; }
+  }
+  function prayerOptsFor(lat, lng, sel) {
+    const id = sel && sel !== "auto" && CALC_METHODS[sel] ? sel : autoCalcMethod(lat, lng);
+    return { id, opts: CALC_METHODS[id] };
   }
   function saveLastLocation(lat, lng) {
     try { localStorage.setItem("nai_last_location", JSON.stringify({ lat, lng, ts: Date.now() })); } catch(e) {}
@@ -4648,7 +4692,9 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
     const [cityName, setCityName] = (0, import_react.useState)("");
     const [loading, setLoading] = (0, import_react.useState)(true);
     const [compassHeading, setCompassHeading] = (0, import_react.useState)(null);
-    const [mirail, setMirail] = (0, import_react.useState)(false);
+    const [methodId, setMethodId] = (0, import_react.useState)(null);
+    const [methodSel, setMethodSel] = (0, import_react.useState)(loadCalcMethod());
+    const [coords, setCoords] = (0, import_react.useState)(null);
     const calcQibla = (lat, lng) => {
       const MECCA_LAT = 21.4225, MECCA_LNG = 39.8262;
       const dLng = (MECCA_LNG - lng) * Math.PI / 180;
@@ -4658,29 +4704,19 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
       const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
       return Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360);
     };
-    const fetchTimes = (lat, lng) => {
-      const today = /* @__PURE__ */ new Date();
-      const d = `${String(today.getDate()).padStart(2, "0")}-${String(today.getMonth() + 1).padStart(2, "0")}-${today.getFullYear()}`;
-      const near = isNearToulouse(lat, lng);
-      setMirail(near);
-      const url = near ? `https://api.aladhan.com/v1/timings/${d}?latitude=${MIRAIL.lat}&longitude=${MIRAIL.lng}&method=99&methodSettings=15,null,15&school=0&tune=0,0,0,1,0,5,0,0,0` : `https://api.aladhan.com/v1/timings/${d}?latitude=${lat}&longitude=${lng}&method=99&fajrAngle=18&ishaAngle=15`;
-      fetch(url).then((r) => r.json()).then((data) => {
-        var _a;
-        if (data.code === 200 && ((_a = data.data) == null ? void 0 : _a.timings)) {
-          const t = data.data.timings;
-          setTimes({
-            fajr: t.Fajr,
-            sunrise: t.Sunrise,
-            dhuhr: t.Dhuhr,
-            asr: t.Asr,
-            maghrib: t.Maghrib,
-            isha: t.Isha
-          });
-        }
-      }).catch(() => {
-        const t = near ? calcPrayerTimes(MIRAIL.lat, MIRAIL.lng, Date.now(), MIRAIL_OPTS) : calcPrayerTimes(lat, lng, Date.now());
-        setTimes(t);
-      });
+    const fetchTimes = (lat, lng, sel) => {
+      const m = prayerOptsFor(lat, lng, sel || loadCalcMethod());
+      setMethodId(m.id);
+      // Près de Toulouse, horaires calculés sur le point de référence local
+      // (inchangés) ; ailleurs, sur la position GPS exacte.
+      const near = m.id === "local" && isNearToulouse(lat, lng);
+      setTimes(calcPrayerTimes(near ? TOULOUSE.lat : lat, near ? TOULOUSE.lng : lng, Date.now(), m.opts));
+    };
+    const changeMethod = (sel) => {
+      setMethodSel(sel);
+      try { localStorage.setItem("nai_calc_method", sel); } catch(e) {}
+      try { if (window.QalamNative && window.QalamNative.setCalcMethod) window.QalamNative.setCalcMethod(sel); } catch(e) {}
+      if (coords) fetchTimes(coords.lat, coords.lng, sel);
     };
     (0, import_react.useEffect)(() => {
       if (!navigator.geolocation) {
@@ -4693,6 +4729,7 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
           const lat = pos.coords.latitude;
           const lng = pos.coords.longitude;
           saveLastLocation(lat, lng);
+          setCoords({ lat, lng });
           fetchTimes(lat, lng);
           setQiblaAngle(calcQibla(lat, lng));
           setStatus(null);
@@ -4734,7 +4771,7 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
     }, []);
     const prayerKeys = { Fajr: "fajr", Dhuhr: "dhuhr", Asr: "asr", Maghrib: "maghrib", Isha: "isha" };
     const needleAngle = compassHeading !== null && qiblaAngle !== null ? (qiblaAngle - compassHeading + 360) % 360 : qiblaAngle;
-    return /* @__PURE__ */ React.createElement("div", { style: { padding: "0 16px 32px" } }, /* @__PURE__ */ React.createElement(BackBtn, { onBack: () => setPage("home"), lang }), /* @__PURE__ */ React.createElement("h1", { style: { color: "var(--text)", fontSize: 22, fontWeight: 800, margin: "0 0 4px" } }, lang === "en" ? "Prayer & Qibla" : "Pri\xE8re & Qibla"), cityName && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: "0 0 14px" } }, "\u{1F4CD} ", cityName), /* @__PURE__ */ React.createElement(HijriCard, { lang }), /* @__PURE__ */ React.createElement(NeonCard, { color: "#00cfff", style: { padding: "16px", marginBottom: 14, textAlign: "center" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#00cfff", fontWeight: 700, fontSize: 15, margin: "0 0 12px" } }, lang === "en" ? "\u{1F9ED} Qibla Direction" : "\u{1F9ED} Direction de la Qibla"), loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15 } }, lang === "en" ? "Calculating\u2026" : "Calcul en cours\u2026"), status && !loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, lineHeight: 1.6 } }, status), qiblaAngle !== null && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { position: "relative", width: 180, height: 180, margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", inset: 0, borderRadius: "50%", border: "3px solid #00cfff", boxShadow: "0 0 28px #00cfff55" } }), [{ l: "N", top: "6px", left: "50%", tx: "-50%" }, { l: "E", top: "50%", right: "6px", ty: "-50%" }, { l: "S", bottom: "6px", left: "50%", tx: "-50%" }, { l: "O", top: "50%", left: "6px", ty: "-50%" }].map((d) => /* @__PURE__ */ React.createElement("span", { key: d.l, style: { position: "absolute", color: "var(--text-sub)", fontSize: 15, fontWeight: 800, top: d.top, bottom: d.bottom, left: d.left, right: d.right, transform: `${d.tx ? `translateX(${d.tx})` : ""}${d.ty ? `translateY(${d.ty})` : ""}`, lineHeight: 1 } }, d.l)), [...Array(12)].map((_, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { position: "absolute", width: 2, height: i % 3 === 0 ? 12 : 6, background: i % 3 === 0 ? "rgba(255,255,255,.4)" : "rgba(255,255,255,.2)", top: 6, left: "50%", transformOrigin: "50% 84px", transform: `translateX(-50%) rotate(${i * 30}deg)`, borderRadius: 1 } })), /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", width: 4, height: 72, bottom: "50%", left: "calc(50% - 2px)", transformOrigin: "bottom center", transform: `rotate(${needleAngle}deg)`, transition: "transform 0.5s ease", borderRadius: "2px 2px 0 0", background: "linear-gradient(to top,transparent 0%,#ffd700 60%,#ffd700 100%)" } }), /* @__PURE__ */ React.createElement("div", { style: { width: 24, height: 24, background: "var(--card-bg)", border: "2px solid #ffd700", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, boxShadow: "0 0 10px #ffd70088", zIndex: 2 } }, "\u{1F54B}")), /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 800, fontSize: 20, margin: "0 0 4px" } }, qiblaAngle, lang === "en" ? "\xB0 from North" : "\xB0 depuis le Nord"), compassHeading !== null ? /* @__PURE__ */ React.createElement("p", { style: { color: "#00ff88", fontSize: 15 } }, lang === "en" ? "\u2705 Compass active \u2014 Turn until the needle points up" : "\u2705 Boussole active \u2014 Tourne jusqu'\xE0 ce que l'aiguille pointe vers le haut") : /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 14 } }, lang === "en" ? "Turn towards " : "Tourne-toi vers ", qiblaAngle, lang === "en" ? "\xB0 to face Mecca" : "\xB0 pour faire face \xE0 La Mecque"))), /* @__PURE__ */ React.createElement(NeonCard, { color: "#ffd700", style: { padding: "12px 14px" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 700, margin: "0 0 8px", fontSize: 15 } }, lang === "en" ? "\u23F0 Today's Times" : "\u23F0 Horaires du jour"), loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: 0 } }, lang === "en" ? "Locating\u2026" : "Localisation en cours\u2026"), PRAYERS.map((p) => /* @__PURE__ */ React.createElement("div", { key: p.name, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,.06)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, p.icon), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text)", fontWeight: 600, fontSize: 15 } }, p.name), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-faint)", fontSize: 13, marginLeft: 6, fontStyle: "italic" } }, p.phonetic))), /* @__PURE__ */ React.createElement("span", { style: { color: times ? p.color : "var(--text-faint)", fontWeight: 800, fontSize: 17, fontVariantNumeric: "tabular-nums" } }, times ? times[prayerKeys[p.name]] || "--:--" : "--:--"))), times && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-faint)", fontSize: 13, margin: "8px 0 0", textAlign: "center" } }, mirail ? (lang === "en" ? "Local calculation method: Fajr and Isha at 15\xB0, Maghrib +5 min." : "M\xE9thode de calcul locale : Fajr et Isha \xE0 15\xB0, Maghrib +5 min.") : lang === "en" ? "Source: Aladhan API \u2014 based on your GPS location" : "Source : API Aladhan \u2014 bas\xE9 sur votre position GPS")));
+    return /* @__PURE__ */ React.createElement("div", { style: { padding: "0 16px 32px" } }, /* @__PURE__ */ React.createElement(BackBtn, { onBack: () => setPage("home"), lang }), /* @__PURE__ */ React.createElement("h1", { style: { color: "var(--text)", fontSize: 22, fontWeight: 800, margin: "0 0 4px" } }, lang === "en" ? "Prayer & Qibla" : "Pri\xE8re & Qibla"), cityName && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: "0 0 14px" } }, "\u{1F4CD} ", cityName), /* @__PURE__ */ React.createElement(HijriCard, { lang }), /* @__PURE__ */ React.createElement(NeonCard, { color: "#00cfff", style: { padding: "16px", marginBottom: 14, textAlign: "center" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#00cfff", fontWeight: 700, fontSize: 15, margin: "0 0 12px" } }, lang === "en" ? "\u{1F9ED} Qibla Direction" : "\u{1F9ED} Direction de la Qibla"), loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15 } }, lang === "en" ? "Calculating\u2026" : "Calcul en cours\u2026"), status && !loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, lineHeight: 1.6 } }, status), qiblaAngle !== null && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { position: "relative", width: 180, height: 180, margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", inset: 0, borderRadius: "50%", border: "3px solid #00cfff", boxShadow: "0 0 28px #00cfff55" } }), [{ l: "N", top: "6px", left: "50%", tx: "-50%" }, { l: "E", top: "50%", right: "6px", ty: "-50%" }, { l: "S", bottom: "6px", left: "50%", tx: "-50%" }, { l: "O", top: "50%", left: "6px", ty: "-50%" }].map((d) => /* @__PURE__ */ React.createElement("span", { key: d.l, style: { position: "absolute", color: "var(--text-sub)", fontSize: 15, fontWeight: 800, top: d.top, bottom: d.bottom, left: d.left, right: d.right, transform: `${d.tx ? `translateX(${d.tx})` : ""}${d.ty ? `translateY(${d.ty})` : ""}`, lineHeight: 1 } }, d.l)), [...Array(12)].map((_, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { position: "absolute", width: 2, height: i % 3 === 0 ? 12 : 6, background: i % 3 === 0 ? "rgba(255,255,255,.4)" : "rgba(255,255,255,.2)", top: 6, left: "50%", transformOrigin: "50% 84px", transform: `translateX(-50%) rotate(${i * 30}deg)`, borderRadius: 1 } })), /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", width: 4, height: 72, bottom: "50%", left: "calc(50% - 2px)", transformOrigin: "bottom center", transform: `rotate(${needleAngle}deg)`, transition: "transform 0.5s ease", borderRadius: "2px 2px 0 0", background: "linear-gradient(to top,transparent 0%,#ffd700 60%,#ffd700 100%)" } }), /* @__PURE__ */ React.createElement("div", { style: { width: 24, height: 24, background: "var(--card-bg)", border: "2px solid #ffd700", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, boxShadow: "0 0 10px #ffd70088", zIndex: 2 } }, "\u{1F54B}")), /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 800, fontSize: 20, margin: "0 0 4px" } }, qiblaAngle, lang === "en" ? "\xB0 from North" : "\xB0 depuis le Nord"), compassHeading !== null ? /* @__PURE__ */ React.createElement("p", { style: { color: "#00ff88", fontSize: 15 } }, lang === "en" ? "\u2705 Compass active \u2014 Turn until the needle points up" : "\u2705 Boussole active \u2014 Tourne jusqu'\xE0 ce que l'aiguille pointe vers le haut") : /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 14 } }, lang === "en" ? "Turn towards " : "Tourne-toi vers ", qiblaAngle, lang === "en" ? "\xB0 to face Mecca" : "\xB0 pour faire face \xE0 La Mecque"))), /* @__PURE__ */ React.createElement(NeonCard, { color: "#ffd700", style: { padding: "12px 14px" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 700, margin: "0 0 8px", fontSize: 15 } }, lang === "en" ? "\u23F0 Today's Times" : "\u23F0 Horaires du jour"), loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: 0 } }, lang === "en" ? "Locating\u2026" : "Localisation en cours\u2026"), PRAYERS.map((p) => /* @__PURE__ */ React.createElement("div", { key: p.name, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,.06)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, p.icon), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text)", fontWeight: 600, fontSize: 15 } }, p.name), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-faint)", fontSize: 13, marginLeft: 6, fontStyle: "italic" } }, p.phonetic))), /* @__PURE__ */ React.createElement("span", { style: { color: times ? p.color : "var(--text-faint)", fontWeight: 800, fontSize: 17, fontVariantNumeric: "tabular-nums" } }, times ? times[prayerKeys[p.name]] || "--:--" : "--:--"))), times && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-faint)", fontSize: 13, margin: "8px 0 0", textAlign: "center" } }, (lang === "en" ? "Calculation method: " : "M\xE9thode de calcul : ") + (methodId && CALC_METHODS[methodId] ? CALC_METHODS[methodId][lang === "en" ? "en" : "fr"] : "")), /* @__PURE__ */ React.createElement("select", { value: methodSel, onChange: (e) => changeMethod(e.target.value), style: { marginTop: 10, width: "100%", padding: "10px", borderRadius: 10, background: "var(--card-bg)", color: "var(--text)", border: "1px solid rgba(255,255,255,.2)", fontSize: 14 } }, /* @__PURE__ */ React.createElement("option", { value: "auto" }, lang === "en" ? "Automatic (by location)" : "Automatique (selon le lieu)"), Object.keys(CALC_METHODS).map((id) => /* @__PURE__ */ React.createElement("option", { key: id, value: id }, CALC_METHODS[id][lang === "en" ? "en" : "fr"])))));
   }
   function WuduInline({ setPage, lang }) {
     return WuduPage({ setPage, lang });
