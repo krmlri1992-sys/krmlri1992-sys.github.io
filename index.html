@@ -7811,6 +7811,10 @@ root.render(React.createElement(NourApp.default));
 <script>
 (function(){
   var KEY='qalam_notif_5min';
+  // Application native Android (Play Store) : les alarmes exactes sont
+  // gerees par le telephone (bouton Alarmes en haut), pas par le web.
+  // Detection : pont QalamNative, marqueur UA, ou WebView Android (; wv).
+  var IS_NATIVE=!!window.QalamNative||/QALAM-Android/.test(navigator.userAgent)||/; wv\)/.test(navigator.userAgent);
   function calc(lat,lng,date,opts){
     var o=opts||{}, FAJR=o.fajr||18, ISHA=o.isha||15;
     var toRad=function(d){return d*Math.PI/180}, toDeg=function(r){return r*180/Math.PI};
@@ -7915,6 +7919,7 @@ else if(Date.now()<=prayer.getTime()+2*60000&&!wasShown(day,p[0])){markShown(day
   btn.style.cssText='position:fixed;right:14px;bottom:86px;z-index:9999;border:none;border-radius:999px;padding:10px 14px;font-size:14px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer;background:#0b3d2e;color:#f5d67b;';
   function paint(){btn.textContent=enabled()?'🔔 Prière -5 min : activé':'🔕 Prière -5 min : activer';}
   btn.onclick=function(){
+    if(IS_NATIVE)return; // pas de doublon : seul le bouton Alarmes natif en haut
     if(enabled()){
       try{localStorage.setItem(KEY,'0');}catch(e){}
       clearTimers(); if(window.qalamUnregisterPush)window.qalamUnregisterPush(); paint(); alert('Notifications de prière désactivées.');
@@ -7936,6 +7941,7 @@ else if(Date.now()<=prayer.getTime()+2*60000&&!wasShown(day,p[0])){markShown(day
     });
   };
   function init(){
+    if(IS_NATIVE)return; // app native : aucun bouton web, pas de minuteurs/push web, alarmes gerees par le telephone
     document.body.appendChild(btn); paint();
     if(enabled()&&'Notification' in window&&Notification.permission==='granted'){
       getLocation(function(lat,lng){schedule(lat,lng); if(window.qalamRegisterPush)window.qalamRegisterPush(lat,lng).catch(function(){});});
