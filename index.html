@@ -2605,8 +2605,12 @@ var NourApp = (() => {
   }
   var NEON = ["#00ff88", "#00cfff", "#ffd700", "#ff8c00", "#bf5fff", "#ff6b9d"];
   function Stars() {
-    const s = Array.from({ length: 55 }, (_, i) => ({ id: i, x: Math.random() * 100, y: Math.random() * 100, sz: Math.random() * 2.5 + 0.5, delay: Math.random() * 4, dur: Math.random() * 3 + 2 }));
-    return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 } }, s.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.id, style: { position: "absolute", left: `${x.x}%`, top: `${x.y}%`, width: x.sz, height: x.sz, borderRadius: "50%", background: "white", opacity: 0.7, animation: `tw ${x.dur}s ${x.delay}s infinite alternate` } })), /* @__PURE__ */ React.createElement("style", null, `@keyframes tw{from{opacity:.2}to{opacity:1}}`));
+    const s = Array.from({ length: 110 }, (_, i) => {
+      const r = (n) => { const v = Math.sin((i + 1) * n) * 10000; return v - Math.floor(v); };
+      const big = i % 9 === 0;
+      return { id: i, x: r(12.9898) * 100, y: r(78.233) * 100, sz: big ? 3.2 : 1.1 + r(37.719) * 1.9, delay: r(17.13) * 4, dur: 2 + r(29.57) * 3, c: i % 7 === 0 ? "#ffe9a8" : i % 5 === 0 ? "#bfe3ff" : "#ffffff" };
+    });
+    return /* @__PURE__ */ React.createElement("div", { "aria-hidden": true, style: { position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0, overflow: "hidden", background: "radial-gradient(ellipse at 50% 0%,rgba(38,64,140,.35) 0%,transparent 55%),radial-gradient(ellipse at 85% 70%,rgba(90,50,140,.18) 0%,transparent 50%)" } }, s.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.id, className: "qalam-star", style: { position: "absolute", left: `${x.x}%`, top: `${x.y}%`, width: x.sz, height: x.sz, borderRadius: "50%", background: x.c, opacity: 0.9, boxShadow: `0 0 ${x.sz * 2.4}px ${x.c}`, animation: `tw ${x.dur}s ${x.delay}s infinite alternate` } })), /* @__PURE__ */ React.createElement("style", null, `@keyframes tw{from{opacity:.35;transform:scale(.8)}to{opacity:1;transform:scale(1.15)}}@media (prefers-reduced-motion:reduce){.qalam-star{animation:none!important;opacity:.85!important}}`));
   }
   var MIRAJ_SCENES_FR = [
     { emoji: "\u{1F319}", color: "#00cfff", title: "Une nuit, \xE0 La Mecque\u2026", text: "Le Proph\xE8te Muhammad \uFDFA traversait une ann\xE9e tr\xE8s difficile, marqu\xE9e par de grandes peines. Cette nuit-l\xE0, Allah allait lui offrir un r\xE9confort comme personne n'en avait jamais re\xE7u." },
@@ -3370,7 +3374,7 @@ var NourApp = (() => {
   }
   function BackBtn({ onBack, lang }) {
     const _bt = (T[lang] || T.fr).back;
-    return /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 50, paddingTop: 8, paddingBottom: 4, background: "linear-gradient(to bottom,var(--bg) 70%,transparent)" } }, /* @__PURE__ */ React.createElement("button", { onClick: onBack, style: { background: "var(--input-bg)", border: "1px solid var(--border)", color: "var(--text)", borderRadius: 10, padding: "8px 16px", cursor: "pointer", fontSize: 15, display: "flex", alignItems: "center", gap: 6, backdropFilter: "blur(8px)" } }, _bt));
+    return /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 50, paddingTop: 8, paddingBottom: 4, background: "linear-gradient(to bottom,var(--bg-solid) 70%,transparent)" } }, /* @__PURE__ */ React.createElement("button", { onClick: onBack, style: { background: "var(--input-bg)", border: "1px solid var(--border)", color: "var(--text)", borderRadius: 10, padding: "8px 16px", cursor: "pointer", fontSize: 15, display: "flex", alignItems: "center", gap: 6, backdropFilter: "blur(8px)" } }, _bt));
   }
   function HijriCard({ lang }) {
     const today = /* @__PURE__ */ new Date();
@@ -7520,6 +7524,7 @@ var HADITH_STORIES_EN = [
     const cssVars = isDark ? `
     :root{
       --bg:#050b1f;
+      --bg-solid:#050b1f;
       --card-bg:rgba(10,15,35,0.88);
       --modal-bg:rgba(0,0,0,.88);
       --text:white;
@@ -7531,32 +7536,35 @@ var HADITH_STORIES_EN = [
     }
   ` : `
     :root{
-      --bg:#f0f4ff;
-      --card-bg:rgba(255,255,255,0.97);
-      --modal-bg:rgba(0,0,0,.75);
-      --text:#1a1a2e;
-      --text-sub:rgba(0,0,0,.65);
-      --text-sub2:rgba(0,0,0,.5);
-      --text-faint:rgba(0,0,0,.4);
-      --input-bg:rgba(0,0,0,.06);
-      --border:rgba(0,0,0,.2);
+      --bg:linear-gradient(180deg,#e3d2f2 0%,#f3c6dc 34%,#ffc9b8 62%,#ffdca8 100%);
+      --bg-solid:#f6cdb4;
+      --card-bg:rgba(255,248,238,0.90);
+      --card-border:rgba(122,62,92,.22);
+      --modal-bg:rgba(43,20,48,.72);
+      --text:#2e1a3a;
+      --text-sub:rgba(46,26,58,.74);
+      --text-sub2:rgba(46,26,58,.64);
+      --text-faint:rgba(46,26,58,.54);
+      --input-bg:rgba(255,252,246,.62);
+      --border:rgba(122,62,92,.30);
     }
-    #root * { color: #1a1a2e; }
-    #root [style*="color: white"] { color: #1a1a2e !important; }
-    #root [style*='color: "white"'] { color: #1a1a2e !important; }
-    #root [style*="color:#ffd700"] { color: #9a6c00 !important; }
+    html body{background:linear-gradient(180deg,#e3d2f2 0%,#f3c6dc 34%,#ffc9b8 62%,#ffdca8 100%) fixed;color:#2e1a3a;}
+    #root * { color: #2e1a3a; }
+    #root [style*="color: white"] { color: #2e1a3a !important; }
+    #root [style*='color: "white"'] { color: #2e1a3a !important; }
+    #root [style*="color:#ffd700"] { color: #7d5200 !important; }
     #root [style*="color:#00cfff"] { color: #0066aa !important; }
     #root [style*="color:#00ff88"] { color: #006633 !important; }
     #root [style*="color:#bf5fff"] { color: #6600cc !important; }
     #root [style*="color:#ff6b9d"] { color: #bb0055 !important; }
-    #root [style*="color:#ff8c00"] { color: #bb5500 !important; }
+    #root [style*="color:#ff8c00"] { color: #9c4500 !important; }
     #root [style*="color:#ff4444"] { color: #cc0000 !important; }
     #root [style*="color:#000"] { color: #000 !important; }
     #root button[style*="color:#000"] { color: #000 !important; }
-    #root input, #root textarea { color: #1a1a2e !important; background: rgba(0,0,0,.06) !important; }
-    #root [style*="background:#050b1f"] { background: #f0f4ff !important; }
-    #root [style*="background:#0a0f23"] { background: white !important; }
-    #root [style*="background:#0a1628"] { background: white !important; }
+    #root input, #root textarea { color: #2e1a3a !important; background: rgba(255,252,246,.72) !important; }
+    #root [style*="background:#050b1f"] { background: linear-gradient(180deg,#e3d2f2 0%,#f3c6dc 34%,#ffc9b8 62%,#ffdca8 100%) !important; }
+    #root [style*="background:#0a0f23"] { background: rgba(255,248,238,.94) !important; }
+    #root [style*="background:#0a1628"] { background: rgba(255,248,238,.94) !important; }
   `;
     const pages = {
       home: /* @__PURE__ */ React.createElement(Home, { setPage, lang }),
