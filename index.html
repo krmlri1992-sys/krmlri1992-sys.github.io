@@ -252,9 +252,47 @@ var NourApp = (() => {
     const id = sel && sel !== "auto" && CALC_METHODS[sel] ? sel : autoCalcMethod(lat, lng);
     return { id, opts: CALC_METHODS[id] };
   }
-  function saveLastLocation(lat, lng) {
-    try { localStorage.setItem("nai_last_location", JSON.stringify({ lat, lng, ts: Date.now() })); } catch(e) {}
-    try { window.dispatchEvent(new Event("nai-notif-settings-changed")); } catch(e) {}
+  function loadLastLocation() {
+    try {
+      const v = JSON.parse(localStorage.getItem("nai_last_location") || "null");
+      if (v && isFinite(v.lat) && isFinite(v.lng) && Math.abs(v.lat) <= 90 && Math.abs(v.lng) <= 180)
+        return { lat: +v.lat, lng: +v.lng, ts: v.ts || 0, city: v.city || "" };
+    } catch(e) {}
+    return null;
+  }
+  function saveLastLocation(lat, lng, city) {
+    const prev = loadLastLocation();
+    const moved = !prev || Math.abs(prev.lat - lat) > 0.01 || Math.abs(prev.lng - lng) > 0.01;
+    const keepCity = city || (prev && !moved ? prev.city : "");
+    // Pas d'ecriture ni de reprogrammation des rappels si rien n'a bouge :
+    // evite les saccades a chaque rafraichissement GPS.
+    if (prev && !moved && keepCity === prev.city && Date.now() - prev.ts < 60000) return;
+    try { localStorage.setItem("nai_last_location", JSON.stringify({ lat, lng, ts: Date.now(), city: keepCity })); } catch(e) {}
+    if (moved) { try { window.dispatchEvent(new Event("nai-notif-settings-changed")); } catch(e) {} }
+  }
+  // Position disponible immediatement, sans attendre le GPS :
+  // cache recent d'abord, sinon derniere position du telephone (natif),
+  // sinon cache plus ancien. L'ecran s'affiche tout de suite avec.
+  function getInstantLocation() {
+    const cached = loadLastLocation();
+    if (cached && Date.now() - cached.ts < 30 * 60000) return cached;
+    try {
+      if (window.QalamNative && window.QalamNative.getNativeLocation) {
+        const v = window.QalamNative.getNativeLocation();
+        if (v) {
+          const a = String(v).split(","), lat = parseFloat(a[0]), lng = parseFloat(a[1]);
+          if (isFinite(lat) && isFinite(lng)) return { lat, lng, ts: 0, city: cached && Math.abs(cached.lat - lat) <= 0.05 && Math.abs(cached.lng - lng) <= 0.05 ? cached.city : "" };
+        }
+      }
+    } catch(e) {}
+    return cached;
+  }
+  function calcQiblaAngle(lat, lng) {
+    const dLng = (39.8262 - lng) * Math.PI / 180;
+    const lat1 = lat * Math.PI / 180, lat2 = 21.4225 * Math.PI / 180;
+    const y = Math.sin(dLng) * Math.cos(lat2);
+    const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+    return Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360);
   }
   function loadLang() {
     try { return localStorage.getItem("nai_lang") || "fr"; } catch(e) { return "fr"; }
@@ -4733,26 +4771,25 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
   }
 
   function QiblaPage({ setPage, lang, pseudo }) {
-    const [times, setTimes] = (0, import_react.useState)(null);
-    const [status, setStatus] = (0, import_react.useState)(lang === "en" ? "\u{1F4CD} Loading your location\u2026" : "\u{1F4CD} Chargement de votre position\u2026");
-    const [qiblaAngle, setQiblaAngle] = (0, import_react.useState)(null);
-    const [cityName, setCityName] = (0, import_react.useState)("");
-    const [loading, setLoading] = (0, import_react.useState)(true);
+    // Demarrage immediat : horaires + Qibla calcules des le premier
+    // affichage depuis la position en cache, aucun ecran d'attente.
+    // Le GPS se rafraichit ensuite en arriere-plan, en silence.
+    const [instant0] = (0, import_react.useState)(() => getInstantLocation());
+    const initMethod = instant0 ? prayerOptsFor(instant0.lat, instant0.lng, loadCalcMethod()) : null;
+    const [times, setTimes] = (0, import_react.useState)(() => instant0 ? calcPrayerTimes(initMethod.id === "local" && isNearToulouse(instant0.lat, instant0.lng) ? TOULOUSE.lat : instant0.lat, initMethod.id === "local" && isNearToulouse(instant0.lat, instant0.lng) ? TOULOUSE.lng : instant0.lng, Date.now(), initMethod.opts) : null);
+    const [status, setStatus] = (0, import_react.useState)(instant0 ? null : (lang === "en" ? "\u{1F4CD} Loading your location\u2026" : "\u{1F4CD} Chargement de votre position\u2026"));
+    const [qiblaAngle, setQiblaAngle] = (0, import_react.useState)(() => instant0 ? calcQiblaAngle(instant0.lat, instant0.lng) : null);
+    const [cityName, setCityName] = (0, import_react.useState)(instant0 ? instant0.city || "" : "");
+    const [loading, setLoading] = (0, import_react.useState)(!instant0);
     const [compassHeading, setCompassHeading] = (0, import_react.useState)(null);
-    const [methodId, setMethodId] = (0, import_react.useState)(null);
+    const [methodId, setMethodId] = (0, import_react.useState)(initMethod ? initMethod.id : null);
     const [methodSel, setMethodSel] = (0, import_react.useState)(loadCalcMethod());
-    const [coords, setCoords] = (0, import_react.useState)(null);
-    const [cityInput, setCityInput] = (0, import_react.useState)("");
+    const [coords, setCoords] = (0, import_react.useState)(instant0 ? { lat: instant0.lat, lng: instant0.lng } : null);
     const [locating, setLocating] = (0, import_react.useState)(false);
-    const calcQibla = (lat, lng) => {
-      const MECCA_LAT = 21.4225, MECCA_LNG = 39.8262;
-      const dLng = (MECCA_LNG - lng) * Math.PI / 180;
-      const lat1 = lat * Math.PI / 180;
-      const lat2 = MECCA_LAT * Math.PI / 180;
-      const y = Math.sin(dLng) * Math.cos(lat2);
-      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
-      return Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360);
-    };
+    const appliedRef = (0, import_react.useRef)(instant0 ? { lat: instant0.lat, lng: instant0.lng, city: instant0.city || "" } : null);
+    const locatingRef = (0, import_react.useRef)(false);
+    const watchRef = (0, import_react.useRef)(null);
+    const lastFixRef = (0, import_react.useRef)(instant0 && instant0.ts ? instant0.ts : 0);
     const fetchTimes = (lat, lng, sel) => {
       const m = prayerOptsFor(lat, lng, sel || loadCalcMethod());
       setMethodId(m.id);
@@ -4768,97 +4805,94 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
       try { window.dispatchEvent(new Event("nai-notif-settings-changed")); } catch(e) {}
       if (coords) fetchTimes(coords.lat, coords.lng, sel);
     };
-    const applyLocation = (lat, lng, label) => {
+    const applyLocation = (lat, lng) => {
+      const prev = appliedRef.current;
+      const sameSpot = prev && Math.abs(prev.lat - lat) < 0.0005 && Math.abs(prev.lng - lng) < 0.0005;
       saveLastLocation(lat, lng);
+      setLoading(false);
+      setStatus(null);
+      if (sameSpot) return; // deja affiche : aucun recalcul, aucune saccade
+      appliedRef.current = { lat, lng, city: prev && Math.abs(prev.lat - lat) <= 0.02 && Math.abs(prev.lng - lng) <= 0.02 ? prev.city : "" };
       setCoords({ lat, lng });
       fetchTimes(lat, lng);
-      setQiblaAngle(calcQibla(lat, lng));
-      setLoading(false);
-      if (label) { setCityName(label); setStatus(null); return; }
-      fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`).then((r) => r.json()).then((d) => {
-        var _a, _b, _c;
-        return setCityName(((_a = d.address) == null ? void 0 : _a.city) || ((_b = d.address) == null ? void 0 : _b.town) || ((_c = d.address) == null ? void 0 : _c.village) || "");
-      }).catch(() => {});
+      setQiblaAngle(calcQiblaAngle(lat, lng));
+      // Nom de ville : seulement si on a vraiment change de secteur,
+      // en arriere-plan, sans jamais vider le nom deja affiche.
+      if (!appliedRef.current.city) {
+        fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`).then((r) => r.json()).then((d) => {
+          var _a, _b, _c;
+          const city = ((_a = d.address) == null ? void 0 : _a.city) || ((_b = d.address) == null ? void 0 : _b.town) || ((_c = d.address) == null ? void 0 : _c.village) || "";
+          if (city) { setCityName(city); if (appliedRef.current) appliedRef.current.city = city; saveLastLocation(lat, lng, city); }
+        }).catch(() => {});
+      } else if (appliedRef.current.city) {
+        setCityName(appliedRef.current.city);
+      }
     };
-    const locate = () => {
-      // 1) Position immediate : pont natif (derniere position du
-      // telephone) ou derniere position memorisee / ville manuelle.
-      // L'ecran affiche horaires + Qibla tout de suite, sans attendre.
-      let instant = null;
-      try {
-        if (window.QalamNative && window.QalamNative.getNativeLocation) {
-          const v = window.QalamNative.getNativeLocation();
-          if (v) { const a = String(v).split(","); instant = { lat: parseFloat(a[0]), lng: parseFloat(a[1]) }; }
-        }
-      } catch(e) {}
-      if (!instant || isNaN(instant.lat)) {
-        try {
-          const saved = JSON.parse(localStorage.getItem("nai_last_location") || "null");
-          if (saved && saved.lat && saved.lng) instant = { lat: saved.lat, lng: saved.lng, label: saved.label || "" };
-        } catch(e) {}
+    const stopWatch = () => {
+      if (watchRef.current !== null && navigator.geolocation) {
+        try { navigator.geolocation.clearWatch(watchRef.current); } catch(e) {}
       }
-      if (instant && !isNaN(instant.lat)) {
-        applyLocation(instant.lat, instant.lng, instant.label || "");
-        setStatus(lang === "en" ? "📍 Last known location — refreshing GPS…" : "📍 Dernière position connue — GPS en cours…");
-      }
-      // 2) GPS frais en deux temps : rapide (cache/reseau, 8 s),
-      // puis precis (20 s) seulement si le rapide echoue.
+      watchRef.current = null;
+      locatingRef.current = false;
+      setLocating(false);
+    };
+    // GPS automatique fluide : l'ecran est deja affiche depuis le cache,
+    // ce rafraichissement tourne en arriere-plan sans rien bloquer.
+    // Position rapide (cache du telephone / reseau) + affinage precis
+    // en parallele ; le premier resultat s'applique, le precis corrige.
+    const locate = (force) => {
+      if (locatingRef.current) return; // deja en cours : pas d'empilement
+      const instant = getInstantLocation();
+      if (instant) applyLocation(instant.lat, instant.lng);
+      // Cache tout frais : inutile de relancer le GPS a l'ouverture.
+      if (!force && instant && instant.ts && Date.now() - instant.ts < 90000) return;
       if (!navigator.geolocation) {
         if (!instant) {
-          setStatus(lang === "en" ? "⚠️ Geolocation unavailable. Choose your city below." : "⚠️ Géolocalisation non disponible. Choisis ta ville ci-dessous.");
+          setStatus(lang === "en" ? "⚠️ Geolocation unavailable. Tap Retry GPS location." : "⚠️ Géolocalisation non disponible. Touche Réessayer la localisation GPS.");
           setLoading(false);
         }
         return;
       }
+      locatingRef.current = true;
       setLocating(true);
-      const ok = (pos) => {
-        setLocating(false);
-        applyLocation(pos.coords.latitude, pos.coords.longitude, "");
-        setStatus(null);
+      let gotFix = false;
+      const onPos = (pos) => {
+        gotFix = true;
+        lastFixRef.current = Date.now();
+        applyLocation(pos.coords.latitude, pos.coords.longitude);
+        // Assez precis : on arrete, sinon l'affinage continue en fond.
+        if (!pos.coords.accuracy || pos.coords.accuracy <= 75) stopWatch();
       };
-      const fail = (err) => {
-        setLocating(false);
-        let msg = lang === "en" ? "⚠️ Location unavailable. Retry or choose your city below." : "⚠️ Position non disponible. Réessaie ou choisis ta ville ci-dessous.";
-        if (err && err.code === 1) msg = lang === "en" ? "⚠️ Permission denied. Tap Retry and allow location, or choose your city below." : "⚠️ Autorisation refusée. Touche Réessayer et autorise la position, ou choisis ta ville ci-dessous.";
-        if (err && err.code === 3) msg = lang === "en" ? "⚠️ Slow GPS. Retry outdoors or choose your city below." : "⚠️ GPS lent. Réessaie dehors ou choisis ta ville ci-dessous.";
-        setStatus(instant ? msg + (lang === "en" ? " (showing last known location)" : " (dernière position affichée)") : msg);
-        setLoading(false);
+      const onErr = (err) => {
+        if (err && err.code === 1) { // autorisation refusee : le dire, garder le cache affiche
+          stopWatch();
+          setLoading(false);
+          setStatus(lang === "en" ? "⚠️ Permission denied. Tap Retry and allow location." : "⚠️ Autorisation refusée. Touche Réessayer et autorise la position.");
+        }
+        // Autres erreurs : silence, le cache reste affiche, le delai ci-dessous tranche.
       };
-      navigator.geolocation.getCurrentPosition(ok, () => {
-        navigator.geolocation.getCurrentPosition(ok, fail,
-          { timeout: 20000, enableHighAccuracy: true, maximumAge: 0 });
-      }, { timeout: 8000, enableHighAccuracy: false, maximumAge: 600000 });
-    };
-    const searchCity = () => {
-      const q = cityInput.trim();
-      if (!q) return;
-      setLocating(true);
-      fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`)
-        .then((r) => r.json()).then((d) => {
-          setLocating(false);
-          if (!d || !d[0]) {
-            setStatus(lang === "en" ? "⚠️ City not found. Check the spelling." : "⚠️ Ville introuvable. Vérifie l'orthographe.");
-            return;
-          }
-          const lat = parseFloat(d[0].lat), lng = parseFloat(d[0].lon);
-          const label = String(d[0].display_name || q).split(",")[0];
-          try { localStorage.setItem("nai_last_location", JSON.stringify({ lat, lng, ts: Date.now(), label })); } catch(e) {}
-          try { if (window.QalamNative && window.QalamNative.setManualLocation) window.QalamNative.setManualLocation(lat, lng); } catch(e) {}
-          applyLocation(lat, lng, label);
-          setStatus(lang === "en" ? "📍 City chosen manually: " + label : "📍 Ville choisie à la main : " + label);
-        }).catch(() => {
-          setLocating(false);
-          setStatus(lang === "en" ? "⚠️ Search failed (no internet?). Retry." : "⚠️ Recherche impossible (pas d'internet ?). Réessaie.");
-        });
+      // 1) Rapide : derniere position du telephone acceptee, reponse quasi immediate.
+      try { navigator.geolocation.getCurrentPosition(onPos, () => {}, { timeout: 4000, enableHighAccuracy: false, maximumAge: 900000 }); } catch(e) {}
+      // 2) Precis en arriere-plan, borne a 15 s maximum.
+      try { watchRef.current = navigator.geolocation.watchPosition(onPos, onErr, { timeout: 15000, enableHighAccuracy: true, maximumAge: 60000 }); } catch(e) {}
+      setTimeout(() => {
+        if (!locatingRef.current) return;
+        stopWatch();
+        if (!gotFix && !instant) {
+          setLoading(false);
+          setStatus(lang === "en" ? "⚠️ Slow GPS. Retry outdoors." : "⚠️ GPS lent. Réessaie dehors.");
+        }
+        // Avec un cache affiche, un GPS lent ne montre aucune erreur.
+      }, 15000);
     };
     (0, import_react.useEffect)(() => {
-      locate();
-      if (false) {
-        setStatus(lang === "en" ? "\u26A0\uFE0F Geolocation unavailable." : "\u26A0\uFE0F G\xE9olocalisation non disponible.");
-        setLoading(false);
-        return;
-      }
-      /* GPS gere par locate() ci-dessus */
+      locate(false);
+      // Retour sur l'ecran / l'app : rafraichissement silencieux si la
+      // derniere position date de plus de 5 minutes.
+      const onVisible = () => {
+        if (document.visibilityState === "visible" && Date.now() - lastFixRef.current > 5 * 60000) locate(false);
+      };
+      document.addEventListener("visibilitychange", onVisible);
       const handleOrientation = (e) => {
         if (e.webkitCompassHeading !== void 0) {
           setCompassHeading(e.webkitCompassHeading);
@@ -4876,19 +4910,15 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
           window.addEventListener("deviceorientation", handleOrientation);
         }
       }
-      return () => window.removeEventListener("deviceorientation", handleOrientation);
+      return () => { window.removeEventListener("deviceorientation", handleOrientation); document.removeEventListener("visibilitychange", onVisible); stopWatch(); };
     }, []);
     const prayerKeys = { Fajr: "fajr", Dhuhr: "dhuhr", Asr: "asr", Maghrib: "maghrib", Isha: "isha" };
     const needleAngle = compassHeading !== null && qiblaAngle !== null ? (qiblaAngle - compassHeading + 360) % 360 : qiblaAngle;
     return /* @__PURE__ */ React.createElement("div", { style: { padding: "0 16px 32px" } }, /* @__PURE__ */ React.createElement(BackBtn, { onBack: () => setPage("home"), lang }), /* @__PURE__ */ React.createElement("h1", { style: { color: "var(--text)", fontSize: 22, fontWeight: 800, margin: "0 0 4px" } }, lang === "en" ? "Prayer & Qibla" : "Pri\xE8re & Qibla"), cityName && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: "0 0 14px" } }, "\u{1F4CD} ", cityName), /* @__PURE__ */ React.createElement(HijriCard, { lang }), /* @__PURE__ */ React.createElement(NeonCard, { color: "#00ff88", style: { padding: "12px 14px", marginBottom: 14 } },
       /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text)", fontWeight: 700, fontSize: 15, margin: "0 0 8px" } }, lang === "en" ? "📍 My location" : "📍 Ma position"),
       status && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 14, lineHeight: 1.5, margin: "0 0 10px" } }, status),
-      /* @__PURE__ */ React.createElement("button", { onClick: () => { try { if (window.QalamNative && window.QalamNative.requestLocationPermission) window.QalamNative.requestLocationPermission(); } catch(e) {} locate(); }, style: { width: "100%", padding: "12px", borderRadius: 12, border: "none", background: "#00ff88", color: "#000", fontWeight: 800, fontSize: 15, cursor: "pointer", marginBottom: 10 } }, locating ? (lang === "en" ? "⏳ Locating…" : "⏳ Localisation en cours…") : (lang === "en" ? "🔄 Retry GPS location" : "🔄 Réessayer la localisation GPS")),
-      /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8 } },
-        /* @__PURE__ */ React.createElement("input", { value: cityInput, onChange: (e) => setCityInput(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") searchCity(); }, placeholder: lang === "en" ? "Or type your city (e.g. Toulouse)" : "Ou écris ta ville (ex : Toulouse)", style: { flex: 1, minWidth: 0, padding: "11px", borderRadius: 12, background: "var(--input-bg)", color: "var(--text)", border: "1px solid var(--card-border)", fontSize: 15 } }),
-        /* @__PURE__ */ React.createElement("button", { onClick: searchCity, style: { padding: "11px 16px", borderRadius: 12, border: "none", background: "#ffd700", color: "#000", fontWeight: 800, fontSize: 15, cursor: "pointer" } }, lang === "en" ? "OK" : "OK")
-      )
-    ), /* @__PURE__ */ React.createElement(NeonCard, { color: "#00cfff", style: { padding: "16px", marginBottom: 14, textAlign: "center" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#00cfff", fontWeight: 700, fontSize: 15, margin: "0 0 12px" } }, lang === "en" ? "\u{1F9ED} Qibla Direction" : "\u{1F9ED} Direction de la Qibla"), loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15 } }, lang === "en" ? "Calculating\u2026" : "Calcul en cours\u2026"), status && !loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, lineHeight: 1.6 } }, status), qiblaAngle !== null && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { position: "relative", width: 180, height: 180, margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", inset: 0, borderRadius: "50%", border: "3px solid #00cfff", boxShadow: "0 0 28px #00cfff55" } }), [{ l: "N", top: "6px", left: "50%", tx: "-50%" }, { l: "E", top: "50%", right: "6px", ty: "-50%" }, { l: "S", bottom: "6px", left: "50%", tx: "-50%" }, { l: "O", top: "50%", left: "6px", ty: "-50%" }].map((d) => /* @__PURE__ */ React.createElement("span", { key: d.l, style: { position: "absolute", color: "var(--text-sub)", fontSize: 15, fontWeight: 800, top: d.top, bottom: d.bottom, left: d.left, right: d.right, transform: `${d.tx ? `translateX(${d.tx})` : ""}${d.ty ? `translateY(${d.ty})` : ""}`, lineHeight: 1 } }, d.l)), [...Array(12)].map((_, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { position: "absolute", width: 2, height: i % 3 === 0 ? 12 : 6, background: i % 3 === 0 ? "rgba(255,255,255,.4)" : "rgba(255,255,255,.2)", top: 6, left: "50%", transformOrigin: "50% 84px", transform: `translateX(-50%) rotate(${i * 30}deg)`, borderRadius: 1 } })), /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", width: 4, height: 72, bottom: "50%", left: "calc(50% - 2px)", transformOrigin: "bottom center", transform: `rotate(${needleAngle}deg)`, transition: "transform 0.5s ease", borderRadius: "2px 2px 0 0", background: "linear-gradient(to top,transparent 0%,#ffd700 60%,#ffd700 100%)" } }), /* @__PURE__ */ React.createElement("div", { style: { width: 24, height: 24, background: "var(--card-bg)", border: "2px solid #ffd700", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, boxShadow: "0 0 10px #ffd70088", zIndex: 2 } }, "\u{1F54B}")), /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 800, fontSize: 20, margin: "0 0 4px" } }, qiblaAngle, lang === "en" ? "\xB0 from North" : "\xB0 depuis le Nord"), compassHeading !== null ? /* @__PURE__ */ React.createElement("p", { style: { color: "#00ff88", fontSize: 15 } }, lang === "en" ? "\u2705 Compass active \u2014 Turn until the needle points up" : "\u2705 Boussole active \u2014 Tourne jusqu'\xE0 ce que l'aiguille pointe vers le haut") : /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 14 } }, lang === "en" ? "Turn towards " : "Tourne-toi vers ", qiblaAngle, lang === "en" ? "\xB0 to face Mecca" : "\xB0 pour faire face \xE0 La Mecque"))), /* @__PURE__ */ React.createElement(NeonCard, { color: "#ffd700", style: { padding: "12px 14px" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 700, margin: "0 0 8px", fontSize: 15 } }, lang === "en" ? "\u23F0 Today's Times" : "\u23F0 Horaires du jour"), loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: 0 } }, lang === "en" ? "Locating\u2026" : "Localisation en cours\u2026"), PRAYERS.map((p) => /* @__PURE__ */ React.createElement("div", { key: p.name, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,.06)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, p.icon), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text)", fontWeight: 600, fontSize: 15 } }, p.name), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-faint)", fontSize: 13, marginLeft: 6, fontStyle: "italic" } }, p.phonetic))), /* @__PURE__ */ React.createElement("span", { style: { color: times ? p.color : "var(--text-faint)", fontWeight: 800, fontSize: 17, fontVariantNumeric: "tabular-nums" } }, times ? times[prayerKeys[p.name]] || "--:--" : "--:--"))), times && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-faint)", fontSize: 13, margin: "8px 0 0", textAlign: "center" } }, (lang === "en" ? "Calculation method: " : "M\xE9thode de calcul : ") + (methodId && CALC_METHODS[methodId] ? CALC_METHODS[methodId][lang === "en" ? "en" : "fr"] : "")), /* @__PURE__ */ React.createElement("select", { value: methodSel, onChange: (e) => changeMethod(e.target.value), style: { marginTop: 10, width: "100%", padding: "10px", borderRadius: 10, background: "var(--card-bg)", color: "var(--text)", border: "1px solid rgba(255,255,255,.2)", fontSize: 14 } }, /* @__PURE__ */ React.createElement("option", { value: "auto" }, lang === "en" ? "Automatic (by location)" : "Automatique (selon le lieu)"), Object.keys(CALC_METHODS).map((id) => /* @__PURE__ */ React.createElement("option", { key: id, value: id }, CALC_METHODS[id][lang === "en" ? "en" : "fr"])))));
+      /* @__PURE__ */ React.createElement("button", { onClick: () => { try { if (window.QalamNative && window.QalamNative.requestLocationPermission) window.QalamNative.requestLocationPermission(); } catch(e) {} locate(true); }, style: { width: "100%", padding: "12px", borderRadius: 12, border: "none", background: "#00ff88", color: "#000", fontWeight: 800, fontSize: 15, cursor: "pointer" } }, locating ? (lang === "en" ? "⏳ Locating…" : "⏳ Localisation en cours…") : (lang === "en" ? "🔄 Retry GPS location" : "🔄 Réessayer la localisation GPS"))
+    ), /* @__PURE__ */ React.createElement(NeonCard, { color: "#00cfff", style: { padding: "16px", marginBottom: 14, textAlign: "center" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#00cfff", fontWeight: 700, fontSize: 15, margin: "0 0 12px" } }, lang === "en" ? "\u{1F9ED} Qibla Direction" : "\u{1F9ED} Direction de la Qibla"), loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15 } }, lang === "en" ? "Calculating\u2026" : "Calcul en cours\u2026"), qiblaAngle !== null && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { position: "relative", width: 180, height: 180, margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", inset: 0, borderRadius: "50%", border: "3px solid #00cfff", boxShadow: "0 0 28px #00cfff55" } }), [{ l: "N", top: "6px", left: "50%", tx: "-50%" }, { l: "E", top: "50%", right: "6px", ty: "-50%" }, { l: "S", bottom: "6px", left: "50%", tx: "-50%" }, { l: "O", top: "50%", left: "6px", ty: "-50%" }].map((d) => /* @__PURE__ */ React.createElement("span", { key: d.l, style: { position: "absolute", color: "var(--text-sub)", fontSize: 15, fontWeight: 800, top: d.top, bottom: d.bottom, left: d.left, right: d.right, transform: `${d.tx ? `translateX(${d.tx})` : ""}${d.ty ? `translateY(${d.ty})` : ""}`, lineHeight: 1 } }, d.l)), [...Array(12)].map((_, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { position: "absolute", width: 2, height: i % 3 === 0 ? 12 : 6, background: i % 3 === 0 ? "rgba(255,255,255,.4)" : "rgba(255,255,255,.2)", top: 6, left: "50%", transformOrigin: "50% 84px", transform: `translateX(-50%) rotate(${i * 30}deg)`, borderRadius: 1 } })), /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", width: 4, height: 72, bottom: "50%", left: "calc(50% - 2px)", transformOrigin: "bottom center", transform: `rotate(${needleAngle}deg)`, transition: "transform 0.5s ease", borderRadius: "2px 2px 0 0", background: "linear-gradient(to top,transparent 0%,#ffd700 60%,#ffd700 100%)" } }), /* @__PURE__ */ React.createElement("div", { style: { width: 24, height: 24, background: "var(--card-bg)", border: "2px solid #ffd700", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, boxShadow: "0 0 10px #ffd70088", zIndex: 2 } }, "\u{1F54B}")), /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 800, fontSize: 20, margin: "0 0 4px" } }, qiblaAngle, lang === "en" ? "\xB0 from North" : "\xB0 depuis le Nord"), compassHeading !== null ? /* @__PURE__ */ React.createElement("p", { style: { color: "#00ff88", fontSize: 15 } }, lang === "en" ? "\u2705 Compass active \u2014 Turn until the needle points up" : "\u2705 Boussole active \u2014 Tourne jusqu'\xE0 ce que l'aiguille pointe vers le haut") : /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 14 } }, lang === "en" ? "Turn towards " : "Tourne-toi vers ", qiblaAngle, lang === "en" ? "\xB0 to face Mecca" : "\xB0 pour faire face \xE0 La Mecque"))), /* @__PURE__ */ React.createElement(NeonCard, { color: "#ffd700", style: { padding: "12px 14px" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 700, margin: "0 0 8px", fontSize: 15 } }, lang === "en" ? "\u23F0 Today's Times" : "\u23F0 Horaires du jour"), loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: 0 } }, lang === "en" ? "Locating\u2026" : "Localisation en cours\u2026"), PRAYERS.map((p) => /* @__PURE__ */ React.createElement("div", { key: p.name, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,.06)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, p.icon), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text)", fontWeight: 600, fontSize: 15 } }, p.name), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-faint)", fontSize: 13, marginLeft: 6, fontStyle: "italic" } }, p.phonetic))), /* @__PURE__ */ React.createElement("span", { style: { color: times ? p.color : "var(--text-faint)", fontWeight: 800, fontSize: 17, fontVariantNumeric: "tabular-nums" } }, times ? times[prayerKeys[p.name]] || "--:--" : "--:--"))), times && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-faint)", fontSize: 13, margin: "8px 0 0", textAlign: "center" } }, (lang === "en" ? "Calculation method: " : "M\xE9thode de calcul : ") + (methodId && CALC_METHODS[methodId] ? CALC_METHODS[methodId][lang === "en" ? "en" : "fr"] : "")), /* @__PURE__ */ React.createElement("select", { value: methodSel, onChange: (e) => changeMethod(e.target.value), style: { marginTop: 10, width: "100%", padding: "10px", borderRadius: 10, background: "var(--card-bg)", color: "var(--text)", border: "1px solid rgba(255,255,255,.2)", fontSize: 14 } }, /* @__PURE__ */ React.createElement("option", { value: "auto" }, lang === "en" ? "Automatic (by location)" : "Automatique (selon le lieu)"), Object.keys(CALC_METHODS).map((id) => /* @__PURE__ */ React.createElement("option", { key: id, value: id }, CALC_METHODS[id][lang === "en" ? "en" : "fr"])))));
   }
   function WuduInline({ setPage, lang }) {
     return WuduPage({ setPage, lang });
@@ -8140,16 +8170,21 @@ else if(Date.now()<=prayer.getTime()+2*60000&&!wasShown(day,p[0])){markShown(day
     });
   }
   function getLocation(cb){
-    try{
-      var saved=JSON.parse(localStorage.getItem('nai_last_location')||'null');
-      if(saved&&saved.lat&&saved.lng&&saved.ts&&(Date.now()-saved.ts)<24*3600*1000){cb(saved.lat,saved.lng); return;}
-    }catch(e){}
-    if(navigator.geolocation){
-      navigator.geolocation.getCurrentPosition(function(pos){
-        try{localStorage.setItem('nai_last_location',JSON.stringify({lat:pos.coords.latitude,lng:pos.coords.longitude,ts:Date.now()}));}catch(e){}
-        cb(pos.coords.latitude,pos.coords.longitude);
-      },function(){cb(43.6045,1.4442);},{timeout:8000});
-    } else cb(43.6045,1.4442);
+    // Fluide : reponse immediate depuis le cache, GPS en arriere-plan.
+    // Si la position a vraiment change (>1 km), on rappelle cb pour
+    // reprogrammer les rappels sur le bon lieu.
+    var saved=null;
+    try{ saved=JSON.parse(localStorage.getItem('nai_last_location')||'null'); }catch(e){}
+    var hasSaved=saved&&isFinite(saved.lat)&&isFinite(saved.lng);
+    if(hasSaved) cb(saved.lat,saved.lng);
+    if(!navigator.geolocation){ if(!hasSaved) cb(43.6045,1.4442); return; }
+    if(hasSaved&&saved.ts&&(Date.now()-saved.ts)<90000) return; // cache tout frais
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var lat=pos.coords.latitude,lng=pos.coords.longitude;
+      var moved=!hasSaved||Math.abs(saved.lat-lat)>0.01||Math.abs(saved.lng-lng)>0.01;
+      try{localStorage.setItem('nai_last_location',JSON.stringify({lat:lat,lng:lng,ts:Date.now(),city:!moved&&saved.city?saved.city:''}));}catch(e){}
+      if(moved) cb(lat,lng);
+    },function(){ if(!hasSaved) cb(43.6045,1.4442); },{timeout:6000,enableHighAccuracy:false,maximumAge:900000});
   }
   function enabled(){try{return localStorage.getItem(KEY)==='1';}catch(e){return false;}}
   var btn=document.createElement('button');
