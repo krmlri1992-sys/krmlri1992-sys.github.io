@@ -4205,10 +4205,53 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
     return /* @__PURE__ */ React.createElement("div", { style: { padding: "0 16px 32px" } }, /* @__PURE__ */ React.createElement(BackBtn, { onBack: () => setPage("home"), lang }), /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 52 } }, "\u{1F54C}")), pillarsData.map((p) => /* @__PURE__ */ React.createElement(NeonCard, { key: p.num, color: p.color, onClick: () => setSel(sel === p.num ? null : p.num), style: { padding: "14px 16px", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "flex-start", gap: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { background: `${p.color}22`, borderRadius: "50%", width: 48, height: 48, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, border: `1px solid ${p.color}44`, flexShrink: 0 } }, p.icon), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ React.createElement("span", { style: { background: p.color, color: "#000", fontSize: 13, fontWeight: 800, borderRadius: 20, padding: "2px 10px", marginBottom: 4, display: "inline-block" } }, t.pillarLabel + " " + p.num), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text)", fontWeight: 700, fontSize: 16, margin: "3px 0 4px" } }, p.name), /* @__PURE__ */ React.createElement(AB, { arabic: p.arabic, phonetic: p.phonetic, trans: p.trans, color: p.color, size: 11 }), sel === p.num && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, borderTop: "1px solid rgba(255,255,255,.1)", paddingTop: 8 } }, /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, lineHeight: 1.6, margin: "0 0 8px" } }, p.detail), /* @__PURE__ */ React.createElement(AB, { arabic: p.arabic2, phonetic: p.phonetic2, trans: "", color: p.color, size: 12 }), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12 } }, /* @__PURE__ */ React.createElement(PillarExtra, { num: p.num, lang, onOpenMiraj: () => setShowMiraj(true) })))), /* @__PURE__ */ React.createElement("span", { style: { color: `${p.color}88`, fontSize: 16, alignSelf: "center" } }, sel === p.num ? "\u25BE" : "\u203A")))), showMiraj && /* @__PURE__ */ React.createElement(MiraculousNightStory, { onClose: () => setShowMiraj(false), lang }));
   }
 
+
+  // Illustrations des positions de la priere, dessinees pour QALAM
+  // (silhouettes de profil, libres de droits), dans l'ordre d'une rak'a.
+  function PrayerPoseIcon({ pose, color }) {
+    const c = color || "#ffd700";
+    const line = (x1, y1, x2, y2, key) => /* @__PURE__ */ React.createElement("line", { key, x1, y1, x2, y2, stroke: c, strokeWidth: 5, strokeLinecap: "round" });
+    const head = (cx, cy) => /* @__PURE__ */ React.createElement("circle", { cx, cy, r: 7, fill: "none", stroke: c, strokeWidth: 4 });
+    const poses = {
+      takbir: [head(50,16), line(50,23,50,54,"b"), line(50,31,33,14,"a1"), line(50,31,67,14,"a2"), line(50,54,41,87,"l1"), line(50,54,59,87,"l2")],
+      qiyam: [head(50,16), line(50,23,50,54,"b"), line(50,31,39,43,"a1"), line(39,43,57,45,"a2"), line(50,54,41,87,"l1"), line(50,54,59,87,"l2")],
+      ruku: [head(70,40), line(38,47,64,42,"b"), line(60,43,50,68,"a1"), line(64,44,55,69,"a2"), line(38,47,35,87,"l1"), line(38,47,46,87,"l2")],
+      qawma: [head(50,16), line(50,23,50,54,"b"), line(50,31,40,52,"a1"), line(50,31,60,52,"a2"), line(50,54,41,87,"l1"), line(50,54,59,87,"l2")],
+      sujud: [head(76,79), line(44,57,70,74,"b"), line(64,68,80,86,"a1"), line(44,57,38,85,"l1"), line(38,85,22,85,"l2")],
+      jalsa: [head(48,28), line(48,35,48,60,"b"), line(48,43,64,62,"a1"), line(48,60,72,68,"l1"), line(72,68,56,87,"l2"), line(48,60,36,83,"l3"), line(36,83,58,86,"l4")],
+      tashahhud: [head(48,28), line(48,35,48,60,"b"), line(48,43,64,60,"a1"), line(64,60,70,53,"a2"), line(48,60,72,68,"l1"), line(72,68,56,87,"l2"), line(48,60,36,83,"l3"), line(36,83,58,86,"l4")],
+      taslim: [head(57,16), line(50,23,50,54,"b"), line(50,31,39,43,"a1"), line(39,43,57,45,"a2"), line(50,54,41,87,"l1"), line(50,54,59,87,"l2")]
+    };
+    return /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 100 96", width: 84, height: 80, role: "img", "aria-label": pose },
+      /* @__PURE__ */ React.createElement("line", { x1: 8, y1: 89, x2: 92, y2: 89, stroke: c, strokeWidth: 2, strokeLinecap: "round", opacity: 0.45 }),
+      poses[pose] || poses.qiyam);
+  }
+  var PRAYER_POSES = [
+    { pose: "takbir", fr: "1. Takbir d'ouverture", en: "1. Opening Takbir", dfr: "Debout, mains levées : « Allahu Akbar »", den: "Standing, hands raised: “Allahu Akbar”" },
+    { pose: "qiyam", fr: "2. Qiyam (debout)", en: "2. Qiyam (standing)", dfr: "Mains sur la poitrine, récitation d'Al-Fatiha", den: "Hands on chest, reciting Al-Fatiha" },
+    { pose: "ruku", fr: "3. Ruku (inclinaison)", en: "3. Ruku (bowing)", dfr: "Dos droit, mains sur les genoux", den: "Back straight, hands on knees" },
+    { pose: "qawma", fr: "4. Redressement", en: "4. Standing back up", dfr: "« Sami'allahu liman hamidah »", den: "“Sami'allahu liman hamidah”" },
+    { pose: "sujud", fr: "5. Sujud (prosternation)", en: "5. Sujud (prostration)", dfr: "Front et nez au sol", den: "Forehead and nose on the ground" },
+    { pose: "jalsa", fr: "6. Assis entre les deux Sujud", en: "6. Sitting between the two Sujud", dfr: "Assis, mains sur les cuisses", den: "Seated, hands on thighs" },
+    { pose: "sujud", fr: "7. Deuxième Sujud", en: "7. Second Sujud", dfr: "Prosternation à nouveau", den: "Prostration again" },
+    { pose: "tashahhud", fr: "8. Tashahhud (assis)", en: "8. Tashahhud (seated)", dfr: "Après 2 rak'a et à la fin : At-Tahiyyat", den: "After 2 rak'a and at the end: At-Tahiyyat" },
+    { pose: "taslim", fr: "9. Taslim (salut final)", en: "9. Taslim (final salam)", dfr: "Tête à droite, puis à gauche", den: "Head to the right, then to the left" }
+  ];
+
   function PrayerPage({ setPage, lang }) {
     const t = T[lang] || T.fr;
     const [mode, setMode] = (0, import_react.useState)("overview");
-    return /* @__PURE__ */ React.createElement("div", { style: { padding: "0 16px 32px" } }, /* @__PURE__ */ React.createElement(BackBtn, { onBack: () => setPage("home"), lang }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 4 } }, /* @__PURE__ */ React.createElement(SujudIcon, { size: 28, color: "#00cfff" }), /* @__PURE__ */ React.createElement("h1", { style: { color: "var(--text)", fontSize: 24, fontWeight: 800, margin: 0 } }, t.prayerTitle)), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", margin: "0 0 14px" } }, lang === "en" ? "Understanding and learning Salat, at your own pace" : "Comprendre et apprendre la Salat, \xE0 ton rythme"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", background: "var(--card-bg)", borderRadius: 12, padding: 4, marginBottom: 14 } }, [{ k: "overview", l: t.prayerTabOverview }, { k: "wudu", l: t.prayerTabWudu }].map((tab_) => /* @__PURE__ */ React.createElement("button", { key: tab_.k, onClick: () => setMode(tab_.k), style: { flex: 1, padding: "9px 4px", border: "none", borderRadius: 9, cursor: "pointer", fontWeight: 700, fontSize: 14, transition: "all .2s", background: mode === tab_.k ? "var(--input-bg)" : "transparent", color: mode === tab_.k ? "var(--text)" : "var(--text-faint)" } }, tab_.l))), mode === "overview" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(NeonCard, { color: "#ffd700", style: { padding: "12px 14px", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 700, margin: "0 0 4px" } }, t.prayerBefore), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: "0 0 6px" } }, t.prayerBeforeDesc), /* @__PURE__ */ React.createElement("button", { onClick: () => setPage("wudu"), style: { background: "#00cfff", border: "none", borderRadius: 8, padding: "6px 14px", color: "#000", fontWeight: 700, fontSize: 15, cursor: "pointer" } }, t.prayerWuduBtn)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 7, overflowX: "auto", paddingBottom: 4, marginBottom: 16 } }, PRAYERS.map((p) => /* @__PURE__ */ React.createElement(NeonCard, { key: p.name, color: p.color, style: { minWidth: 84, padding: "11px 7px", textAlign: "center", flex: "0 0 auto" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 22, marginBottom: 3 } }, p.icon), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text)", fontWeight: 700, fontSize: 15, margin: "0 0 3px" } }, p.name), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 9, margin: "0 0 3px", fontStyle: "italic" } }, p.phonetic), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub2)", fontSize: 9, margin: "0 0 5px" } }, p.trans), /* @__PURE__ */ React.createElement("span", { style: { background: p.color, color: "#000", fontSize: 14, fontWeight: 700, borderRadius: 20, padding: "2px 7px" } }, p.rakat)))), /* @__PURE__ */ React.createElement(NeonCard, { color: "#bf5fff", onClick: () => setPage("pillars"), style: { padding: "14px 16px", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#bf5fff", fontWeight: 700, fontSize: 15, margin: "0 0 4px" } }, lang === "en" ? "\u{1F4DC} Why and how do we pray?" : "\u{1F4DC} Pourquoi et comment on prie ?"), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: "0 0 8px" } }, lang === "en" ? "The full story, the meaning of prayer, and a guided journey through the night it was revealed \u2014 in the \u201C5 Pillars\u201D section." : "L'histoire compl\xE8te, le sens de la pri\xE8re, et un voyage guid\xE9 \xE0 travers la nuit o\xF9 elle fut r\xE9v\xE9l\xE9e \u2014 dans la section \xAB 5 piliers \xBB."), /* @__PURE__ */ React.createElement("span", { style: { color: "#bf5fff", fontWeight: 700, fontSize: 14 } }, lang === "en" ? "Discover \u2192" : "D\xE9couvrir \u2192"))), mode === "wudu" && /* @__PURE__ */ React.createElement(WuduInline, { setPage, lang }));
+    return /* @__PURE__ */ React.createElement("div", { style: { padding: "0 16px 32px" } }, /* @__PURE__ */ React.createElement(BackBtn, { onBack: () => setPage("home"), lang }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 4 } }, /* @__PURE__ */ React.createElement(SujudIcon, { size: 28, color: "#00cfff" }), /* @__PURE__ */ React.createElement("h1", { style: { color: "var(--text)", fontSize: 24, fontWeight: 800, margin: 0 } }, t.prayerTitle)), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", margin: "0 0 14px" } }, lang === "en" ? "Understanding and learning Salat, at your own pace" : "Comprendre et apprendre la Salat, \xE0 ton rythme"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", background: "var(--card-bg)", borderRadius: 12, padding: 4, marginBottom: 14 } }, [{ k: "overview", l: t.prayerTabOverview }, { k: "wudu", l: t.prayerTabWudu }].map((tab_) => /* @__PURE__ */ React.createElement("button", { key: tab_.k, onClick: () => setMode(tab_.k), style: { flex: 1, padding: "9px 4px", border: "none", borderRadius: 9, cursor: "pointer", fontWeight: 700, fontSize: 14, transition: "all .2s", background: mode === tab_.k ? "var(--input-bg)" : "transparent", color: mode === tab_.k ? "var(--text)" : "var(--text-faint)" } }, tab_.l))), mode === "overview" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(NeonCard, { color: "#ffd700", style: { padding: "12px 14px", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 700, margin: "0 0 4px" } }, t.prayerBefore), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: "0 0 6px" } }, t.prayerBeforeDesc), /* @__PURE__ */ React.createElement("button", { onClick: () => setPage("wudu"), style: { background: "#00cfff", border: "none", borderRadius: 8, padding: "6px 14px", color: "#000", fontWeight: 700, fontSize: 15, cursor: "pointer" } }, t.prayerWuduBtn)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 7, overflowX: "auto", paddingBottom: 4, marginBottom: 16 } }, PRAYERS.map((p) => /* @__PURE__ */ React.createElement(NeonCard, { key: p.name, color: p.color, style: { minWidth: 84, padding: "11px 7px", textAlign: "center", flex: "0 0 auto" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 22, marginBottom: 3 } }, p.icon), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text)", fontWeight: 700, fontSize: 15, margin: "0 0 3px" } }, p.name), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 9, margin: "0 0 3px", fontStyle: "italic" } }, p.phonetic), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub2)", fontSize: 9, margin: "0 0 5px" } }, p.trans), /* @__PURE__ */ React.createElement("span", { style: { background: p.color, color: "#000", fontSize: 14, fontWeight: 700, borderRadius: 20, padding: "2px 7px" } }, p.rakat)))), /* @__PURE__ */ React.createElement(NeonCard, { color: "#00ff88", style: { padding: "14px 14px 8px", marginBottom: 14 } },
+      /* @__PURE__ */ React.createElement("p", { style: { color: "#00ff88", fontWeight: 800, fontSize: 16, margin: "0 0 4px" } }, lang === "en" ? "🧎 Prayer positions, in order" : "🧎 Les positions de la prière, dans l'ordre"),
+      /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 13, margin: "0 0 12px", lineHeight: 1.5 } }, lang === "en" ? "One rak'a, step by step. Repeat for each rak'a; the Tashahhud comes after 2 rak'a and at the end." : "Une rak'a, étape par étape. On répète à chaque rak'a ; le Tashahhud vient après 2 rak'a et à la fin."),
+      /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } },
+        PRAYER_POSES.map((st, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { background: "var(--input-bg)", border: "1px solid var(--card-border)", borderRadius: 14, padding: "10px 8px", textAlign: "center" } },
+          /* @__PURE__ */ React.createElement(PrayerPoseIcon, { pose: st.pose, color: "#ffd700" }),
+          /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text)", fontWeight: 800, fontSize: 14, margin: "4px 0 2px" } }, lang === "en" ? st.en : st.fr),
+          /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 12, margin: 0, lineHeight: 1.45 } }, lang === "en" ? st.den : st.dfr)
+        ))
+      )
+    ), /* @__PURE__ */ React.createElement(NeonCard, { color: "#bf5fff", onClick: () => setPage("pillars"), style: { padding: "14px 16px", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#bf5fff", fontWeight: 700, fontSize: 15, margin: "0 0 4px" } }, lang === "en" ? "\u{1F4DC} Why and how do we pray?" : "\u{1F4DC} Pourquoi et comment on prie ?"), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: "0 0 8px" } }, lang === "en" ? "The full story, the meaning of prayer, and a guided journey through the night it was revealed \u2014 in the \u201C5 Pillars\u201D section." : "L'histoire compl\xE8te, le sens de la pri\xE8re, et un voyage guid\xE9 \xE0 travers la nuit o\xF9 elle fut r\xE9v\xE9l\xE9e \u2014 dans la section \xAB 5 piliers \xBB."), /* @__PURE__ */ React.createElement("span", { style: { color: "#bf5fff", fontWeight: 700, fontSize: 14 } }, lang === "en" ? "Discover \u2192" : "D\xE9couvrir \u2192"))), mode === "wudu" && /* @__PURE__ */ React.createElement(WuduInline, { setPage, lang }));
   }
   // ── LISTE SOURATES ──────────────────────────────────────────────────────────
   var SOURATES = [
@@ -4699,6 +4742,8 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
     const [methodId, setMethodId] = (0, import_react.useState)(null);
     const [methodSel, setMethodSel] = (0, import_react.useState)(loadCalcMethod());
     const [coords, setCoords] = (0, import_react.useState)(null);
+    const [cityInput, setCityInput] = (0, import_react.useState)("");
+    const [locating, setLocating] = (0, import_react.useState)(false);
     const calcQibla = (lat, lng) => {
       const MECCA_LAT = 21.4225, MECCA_LNG = 39.8262;
       const dLng = (MECCA_LNG - lng) * Math.PI / 180;
@@ -4723,38 +4768,97 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
       try { window.dispatchEvent(new Event("nai-notif-settings-changed")); } catch(e) {}
       if (coords) fetchTimes(coords.lat, coords.lng, sel);
     };
-    (0, import_react.useEffect)(() => {
+    const applyLocation = (lat, lng, label) => {
+      saveLastLocation(lat, lng);
+      setCoords({ lat, lng });
+      fetchTimes(lat, lng);
+      setQiblaAngle(calcQibla(lat, lng));
+      setLoading(false);
+      if (label) { setCityName(label); setStatus(null); return; }
+      fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`).then((r) => r.json()).then((d) => {
+        var _a, _b, _c;
+        return setCityName(((_a = d.address) == null ? void 0 : _a.city) || ((_b = d.address) == null ? void 0 : _b.town) || ((_c = d.address) == null ? void 0 : _c.village) || "");
+      }).catch(() => {});
+    };
+    const locate = () => {
+      // 1) Position immediate : pont natif (derniere position du
+      // telephone) ou derniere position memorisee / ville manuelle.
+      // L'ecran affiche horaires + Qibla tout de suite, sans attendre.
+      let instant = null;
+      try {
+        if (window.QalamNative && window.QalamNative.getNativeLocation) {
+          const v = window.QalamNative.getNativeLocation();
+          if (v) { const a = String(v).split(","); instant = { lat: parseFloat(a[0]), lng: parseFloat(a[1]) }; }
+        }
+      } catch(e) {}
+      if (!instant || isNaN(instant.lat)) {
+        try {
+          const saved = JSON.parse(localStorage.getItem("nai_last_location") || "null");
+          if (saved && saved.lat && saved.lng) instant = { lat: saved.lat, lng: saved.lng, label: saved.label || "" };
+        } catch(e) {}
+      }
+      if (instant && !isNaN(instant.lat)) {
+        applyLocation(instant.lat, instant.lng, instant.label || "");
+        setStatus(lang === "en" ? "📍 Last known location — refreshing GPS…" : "📍 Dernière position connue — GPS en cours…");
+      }
+      // 2) GPS frais en deux temps : rapide (cache/reseau, 8 s),
+      // puis precis (20 s) seulement si le rapide echoue.
       if (!navigator.geolocation) {
+        if (!instant) {
+          setStatus(lang === "en" ? "⚠️ Geolocation unavailable. Choose your city below." : "⚠️ Géolocalisation non disponible. Choisis ta ville ci-dessous.");
+          setLoading(false);
+        }
+        return;
+      }
+      setLocating(true);
+      const ok = (pos) => {
+        setLocating(false);
+        applyLocation(pos.coords.latitude, pos.coords.longitude, "");
+        setStatus(null);
+      };
+      const fail = (err) => {
+        setLocating(false);
+        let msg = lang === "en" ? "⚠️ Location unavailable. Retry or choose your city below." : "⚠️ Position non disponible. Réessaie ou choisis ta ville ci-dessous.";
+        if (err && err.code === 1) msg = lang === "en" ? "⚠️ Permission denied. Tap Retry and allow location, or choose your city below." : "⚠️ Autorisation refusée. Touche Réessayer et autorise la position, ou choisis ta ville ci-dessous.";
+        if (err && err.code === 3) msg = lang === "en" ? "⚠️ Slow GPS. Retry outdoors or choose your city below." : "⚠️ GPS lent. Réessaie dehors ou choisis ta ville ci-dessous.";
+        setStatus(instant ? msg + (lang === "en" ? " (showing last known location)" : " (dernière position affichée)") : msg);
+        setLoading(false);
+      };
+      navigator.geolocation.getCurrentPosition(ok, () => {
+        navigator.geolocation.getCurrentPosition(ok, fail,
+          { timeout: 20000, enableHighAccuracy: true, maximumAge: 0 });
+      }, { timeout: 8000, enableHighAccuracy: false, maximumAge: 600000 });
+    };
+    const searchCity = () => {
+      const q = cityInput.trim();
+      if (!q) return;
+      setLocating(true);
+      fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`)
+        .then((r) => r.json()).then((d) => {
+          setLocating(false);
+          if (!d || !d[0]) {
+            setStatus(lang === "en" ? "⚠️ City not found. Check the spelling." : "⚠️ Ville introuvable. Vérifie l'orthographe.");
+            return;
+          }
+          const lat = parseFloat(d[0].lat), lng = parseFloat(d[0].lon);
+          const label = String(d[0].display_name || q).split(",")[0];
+          try { localStorage.setItem("nai_last_location", JSON.stringify({ lat, lng, ts: Date.now(), label })); } catch(e) {}
+          try { if (window.QalamNative && window.QalamNative.setManualLocation) window.QalamNative.setManualLocation(lat, lng); } catch(e) {}
+          applyLocation(lat, lng, label);
+          setStatus(lang === "en" ? "📍 City chosen manually: " + label : "📍 Ville choisie à la main : " + label);
+        }).catch(() => {
+          setLocating(false);
+          setStatus(lang === "en" ? "⚠️ Search failed (no internet?). Retry." : "⚠️ Recherche impossible (pas d'internet ?). Réessaie.");
+        });
+    };
+    (0, import_react.useEffect)(() => {
+      locate();
+      if (false) {
         setStatus(lang === "en" ? "\u26A0\uFE0F Geolocation unavailable." : "\u26A0\uFE0F G\xE9olocalisation non disponible.");
         setLoading(false);
         return;
       }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          saveLastLocation(lat, lng);
-          setCoords({ lat, lng });
-          fetchTimes(lat, lng);
-          setQiblaAngle(calcQibla(lat, lng));
-          setStatus(null);
-          setLoading(false);
-          fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`).then((r) => r.json()).then((d) => {
-            var _a, _b, _c;
-            return setCityName(((_a = d.address) == null ? void 0 : _a.city) || ((_b = d.address) == null ? void 0 : _b.town) || ((_c = d.address) == null ? void 0 : _c.village) || "");
-          }).catch(() => {
-          });
-        },
-        (err) => {
-          let msg = lang === "en" ? "\u26A0\uFE0F Location unavailable." : "\u26A0\uFE0F Position non disponible.";
-          if (err.code === 1) msg = lang === "en" ? "\u26A0\uFE0F Permission denied. Enable geolocation in settings." : "\u26A0\uFE0F Autorisation refus\xE9e. Active la g\xE9olocalisation dans les r\xE9glages.";
-          if (err.code === 2) msg = lang === "en" ? "\u26A0\uFE0F Location unavailable. Check your GPS." : "\u26A0\uFE0F Position indisponible. V\xE9rifie ton GPS.";
-          if (err.code === 3) msg = lang === "en" ? "\u26A0\uFE0F Slow GPS \u2014 try again outdoors. Retry." : "\u26A0\uFE0F GPS lent \u2014 r\xE9essayez en ext\xE9rieur. R\xE9essaie.";
-          setStatus(msg);
-          setLoading(false);
-        },
-        { timeout: 30e3, enableHighAccuracy: false, maximumAge: 600000 }
-      );
+      /* GPS gere par locate() ci-dessus */
       const handleOrientation = (e) => {
         if (e.webkitCompassHeading !== void 0) {
           setCompassHeading(e.webkitCompassHeading);
@@ -4776,7 +4880,15 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
     }, []);
     const prayerKeys = { Fajr: "fajr", Dhuhr: "dhuhr", Asr: "asr", Maghrib: "maghrib", Isha: "isha" };
     const needleAngle = compassHeading !== null && qiblaAngle !== null ? (qiblaAngle - compassHeading + 360) % 360 : qiblaAngle;
-    return /* @__PURE__ */ React.createElement("div", { style: { padding: "0 16px 32px" } }, /* @__PURE__ */ React.createElement(BackBtn, { onBack: () => setPage("home"), lang }), /* @__PURE__ */ React.createElement("h1", { style: { color: "var(--text)", fontSize: 22, fontWeight: 800, margin: "0 0 4px" } }, lang === "en" ? "Prayer & Qibla" : "Pri\xE8re & Qibla"), cityName && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: "0 0 14px" } }, "\u{1F4CD} ", cityName), /* @__PURE__ */ React.createElement(HijriCard, { lang }), /* @__PURE__ */ React.createElement(NeonCard, { color: "#00cfff", style: { padding: "16px", marginBottom: 14, textAlign: "center" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#00cfff", fontWeight: 700, fontSize: 15, margin: "0 0 12px" } }, lang === "en" ? "\u{1F9ED} Qibla Direction" : "\u{1F9ED} Direction de la Qibla"), loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15 } }, lang === "en" ? "Calculating\u2026" : "Calcul en cours\u2026"), status && !loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, lineHeight: 1.6 } }, status), qiblaAngle !== null && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { position: "relative", width: 180, height: 180, margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", inset: 0, borderRadius: "50%", border: "3px solid #00cfff", boxShadow: "0 0 28px #00cfff55" } }), [{ l: "N", top: "6px", left: "50%", tx: "-50%" }, { l: "E", top: "50%", right: "6px", ty: "-50%" }, { l: "S", bottom: "6px", left: "50%", tx: "-50%" }, { l: "O", top: "50%", left: "6px", ty: "-50%" }].map((d) => /* @__PURE__ */ React.createElement("span", { key: d.l, style: { position: "absolute", color: "var(--text-sub)", fontSize: 15, fontWeight: 800, top: d.top, bottom: d.bottom, left: d.left, right: d.right, transform: `${d.tx ? `translateX(${d.tx})` : ""}${d.ty ? `translateY(${d.ty})` : ""}`, lineHeight: 1 } }, d.l)), [...Array(12)].map((_, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { position: "absolute", width: 2, height: i % 3 === 0 ? 12 : 6, background: i % 3 === 0 ? "rgba(255,255,255,.4)" : "rgba(255,255,255,.2)", top: 6, left: "50%", transformOrigin: "50% 84px", transform: `translateX(-50%) rotate(${i * 30}deg)`, borderRadius: 1 } })), /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", width: 4, height: 72, bottom: "50%", left: "calc(50% - 2px)", transformOrigin: "bottom center", transform: `rotate(${needleAngle}deg)`, transition: "transform 0.5s ease", borderRadius: "2px 2px 0 0", background: "linear-gradient(to top,transparent 0%,#ffd700 60%,#ffd700 100%)" } }), /* @__PURE__ */ React.createElement("div", { style: { width: 24, height: 24, background: "var(--card-bg)", border: "2px solid #ffd700", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, boxShadow: "0 0 10px #ffd70088", zIndex: 2 } }, "\u{1F54B}")), /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 800, fontSize: 20, margin: "0 0 4px" } }, qiblaAngle, lang === "en" ? "\xB0 from North" : "\xB0 depuis le Nord"), compassHeading !== null ? /* @__PURE__ */ React.createElement("p", { style: { color: "#00ff88", fontSize: 15 } }, lang === "en" ? "\u2705 Compass active \u2014 Turn until the needle points up" : "\u2705 Boussole active \u2014 Tourne jusqu'\xE0 ce que l'aiguille pointe vers le haut") : /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 14 } }, lang === "en" ? "Turn towards " : "Tourne-toi vers ", qiblaAngle, lang === "en" ? "\xB0 to face Mecca" : "\xB0 pour faire face \xE0 La Mecque"))), /* @__PURE__ */ React.createElement(NeonCard, { color: "#ffd700", style: { padding: "12px 14px" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 700, margin: "0 0 8px", fontSize: 15 } }, lang === "en" ? "\u23F0 Today's Times" : "\u23F0 Horaires du jour"), loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: 0 } }, lang === "en" ? "Locating\u2026" : "Localisation en cours\u2026"), PRAYERS.map((p) => /* @__PURE__ */ React.createElement("div", { key: p.name, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,.06)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, p.icon), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text)", fontWeight: 600, fontSize: 15 } }, p.name), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-faint)", fontSize: 13, marginLeft: 6, fontStyle: "italic" } }, p.phonetic))), /* @__PURE__ */ React.createElement("span", { style: { color: times ? p.color : "var(--text-faint)", fontWeight: 800, fontSize: 17, fontVariantNumeric: "tabular-nums" } }, times ? times[prayerKeys[p.name]] || "--:--" : "--:--"))), times && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-faint)", fontSize: 13, margin: "8px 0 0", textAlign: "center" } }, (lang === "en" ? "Calculation method: " : "M\xE9thode de calcul : ") + (methodId && CALC_METHODS[methodId] ? CALC_METHODS[methodId][lang === "en" ? "en" : "fr"] : "")), /* @__PURE__ */ React.createElement("select", { value: methodSel, onChange: (e) => changeMethod(e.target.value), style: { marginTop: 10, width: "100%", padding: "10px", borderRadius: 10, background: "var(--card-bg)", color: "var(--text)", border: "1px solid rgba(255,255,255,.2)", fontSize: 14 } }, /* @__PURE__ */ React.createElement("option", { value: "auto" }, lang === "en" ? "Automatic (by location)" : "Automatique (selon le lieu)"), Object.keys(CALC_METHODS).map((id) => /* @__PURE__ */ React.createElement("option", { key: id, value: id }, CALC_METHODS[id][lang === "en" ? "en" : "fr"])))));
+    return /* @__PURE__ */ React.createElement("div", { style: { padding: "0 16px 32px" } }, /* @__PURE__ */ React.createElement(BackBtn, { onBack: () => setPage("home"), lang }), /* @__PURE__ */ React.createElement("h1", { style: { color: "var(--text)", fontSize: 22, fontWeight: 800, margin: "0 0 4px" } }, lang === "en" ? "Prayer & Qibla" : "Pri\xE8re & Qibla"), cityName && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: "0 0 14px" } }, "\u{1F4CD} ", cityName), /* @__PURE__ */ React.createElement(HijriCard, { lang }), /* @__PURE__ */ React.createElement(NeonCard, { color: "#00ff88", style: { padding: "12px 14px", marginBottom: 14 } },
+      /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text)", fontWeight: 700, fontSize: 15, margin: "0 0 8px" } }, lang === "en" ? "📍 My location" : "📍 Ma position"),
+      status && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 14, lineHeight: 1.5, margin: "0 0 10px" } }, status),
+      /* @__PURE__ */ React.createElement("button", { onClick: () => { try { if (window.QalamNative && window.QalamNative.requestLocationPermission) window.QalamNative.requestLocationPermission(); } catch(e) {} locate(); }, style: { width: "100%", padding: "12px", borderRadius: 12, border: "none", background: "#00ff88", color: "#000", fontWeight: 800, fontSize: 15, cursor: "pointer", marginBottom: 10 } }, locating ? (lang === "en" ? "⏳ Locating…" : "⏳ Localisation en cours…") : (lang === "en" ? "🔄 Retry GPS location" : "🔄 Réessayer la localisation GPS")),
+      /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8 } },
+        /* @__PURE__ */ React.createElement("input", { value: cityInput, onChange: (e) => setCityInput(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") searchCity(); }, placeholder: lang === "en" ? "Or type your city (e.g. Toulouse)" : "Ou écris ta ville (ex : Toulouse)", style: { flex: 1, minWidth: 0, padding: "11px", borderRadius: 12, background: "var(--input-bg)", color: "var(--text)", border: "1px solid var(--card-border)", fontSize: 15 } }),
+        /* @__PURE__ */ React.createElement("button", { onClick: searchCity, style: { padding: "11px 16px", borderRadius: 12, border: "none", background: "#ffd700", color: "#000", fontWeight: 800, fontSize: 15, cursor: "pointer" } }, lang === "en" ? "OK" : "OK")
+      )
+    ), /* @__PURE__ */ React.createElement(NeonCard, { color: "#00cfff", style: { padding: "16px", marginBottom: 14, textAlign: "center" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#00cfff", fontWeight: 700, fontSize: 15, margin: "0 0 12px" } }, lang === "en" ? "\u{1F9ED} Qibla Direction" : "\u{1F9ED} Direction de la Qibla"), loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15 } }, lang === "en" ? "Calculating\u2026" : "Calcul en cours\u2026"), status && !loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, lineHeight: 1.6 } }, status), qiblaAngle !== null && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { position: "relative", width: 180, height: 180, margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", inset: 0, borderRadius: "50%", border: "3px solid #00cfff", boxShadow: "0 0 28px #00cfff55" } }), [{ l: "N", top: "6px", left: "50%", tx: "-50%" }, { l: "E", top: "50%", right: "6px", ty: "-50%" }, { l: "S", bottom: "6px", left: "50%", tx: "-50%" }, { l: "O", top: "50%", left: "6px", ty: "-50%" }].map((d) => /* @__PURE__ */ React.createElement("span", { key: d.l, style: { position: "absolute", color: "var(--text-sub)", fontSize: 15, fontWeight: 800, top: d.top, bottom: d.bottom, left: d.left, right: d.right, transform: `${d.tx ? `translateX(${d.tx})` : ""}${d.ty ? `translateY(${d.ty})` : ""}`, lineHeight: 1 } }, d.l)), [...Array(12)].map((_, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { position: "absolute", width: 2, height: i % 3 === 0 ? 12 : 6, background: i % 3 === 0 ? "rgba(255,255,255,.4)" : "rgba(255,255,255,.2)", top: 6, left: "50%", transformOrigin: "50% 84px", transform: `translateX(-50%) rotate(${i * 30}deg)`, borderRadius: 1 } })), /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", width: 4, height: 72, bottom: "50%", left: "calc(50% - 2px)", transformOrigin: "bottom center", transform: `rotate(${needleAngle}deg)`, transition: "transform 0.5s ease", borderRadius: "2px 2px 0 0", background: "linear-gradient(to top,transparent 0%,#ffd700 60%,#ffd700 100%)" } }), /* @__PURE__ */ React.createElement("div", { style: { width: 24, height: 24, background: "var(--card-bg)", border: "2px solid #ffd700", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, boxShadow: "0 0 10px #ffd70088", zIndex: 2 } }, "\u{1F54B}")), /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 800, fontSize: 20, margin: "0 0 4px" } }, qiblaAngle, lang === "en" ? "\xB0 from North" : "\xB0 depuis le Nord"), compassHeading !== null ? /* @__PURE__ */ React.createElement("p", { style: { color: "#00ff88", fontSize: 15 } }, lang === "en" ? "\u2705 Compass active \u2014 Turn until the needle points up" : "\u2705 Boussole active \u2014 Tourne jusqu'\xE0 ce que l'aiguille pointe vers le haut") : /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 14 } }, lang === "en" ? "Turn towards " : "Tourne-toi vers ", qiblaAngle, lang === "en" ? "\xB0 to face Mecca" : "\xB0 pour faire face \xE0 La Mecque"))), /* @__PURE__ */ React.createElement(NeonCard, { color: "#ffd700", style: { padding: "12px 14px" } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 700, margin: "0 0 8px", fontSize: 15 } }, lang === "en" ? "\u23F0 Today's Times" : "\u23F0 Horaires du jour"), loading && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: 0 } }, lang === "en" ? "Locating\u2026" : "Localisation en cours\u2026"), PRAYERS.map((p) => /* @__PURE__ */ React.createElement("div", { key: p.name, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,.06)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, p.icon), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text)", fontWeight: 600, fontSize: 15 } }, p.name), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-faint)", fontSize: 13, marginLeft: 6, fontStyle: "italic" } }, p.phonetic))), /* @__PURE__ */ React.createElement("span", { style: { color: times ? p.color : "var(--text-faint)", fontWeight: 800, fontSize: 17, fontVariantNumeric: "tabular-nums" } }, times ? times[prayerKeys[p.name]] || "--:--" : "--:--"))), times && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-faint)", fontSize: 13, margin: "8px 0 0", textAlign: "center" } }, (lang === "en" ? "Calculation method: " : "M\xE9thode de calcul : ") + (methodId && CALC_METHODS[methodId] ? CALC_METHODS[methodId][lang === "en" ? "en" : "fr"] : "")), /* @__PURE__ */ React.createElement("select", { value: methodSel, onChange: (e) => changeMethod(e.target.value), style: { marginTop: 10, width: "100%", padding: "10px", borderRadius: 10, background: "var(--card-bg)", color: "var(--text)", border: "1px solid rgba(255,255,255,.2)", fontSize: 14 } }, /* @__PURE__ */ React.createElement("option", { value: "auto" }, lang === "en" ? "Automatic (by location)" : "Automatique (selon le lieu)"), Object.keys(CALC_METHODS).map((id) => /* @__PURE__ */ React.createElement("option", { key: id, value: id }, CALC_METHODS[id][lang === "en" ? "en" : "fr"])))));
   }
   function WuduInline({ setPage, lang }) {
     return WuduPage({ setPage, lang });
