@@ -8267,5 +8267,58 @@ navigator.serviceWorker.ready.then(function(r){return r.showNotification(d.title
   };
 })();
 </script>
+
+<script>
+/* Demande d'avis douce : apres usage repete seulement, jamais au premier lancement. */
+(function(){
+  var KEY='nai_review_prompt', DAY=86400000, URL='https://play.google.com/store/apps/details?id=com.nourislam.android';
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')||{}}catch(e){return{}}}
+  function save(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}
+  var st=load(), now=Date.now();
+  if(!st.first)st.first=now;
+  try{
+    if(!sessionStorage.getItem('nai_review_counted')){
+      sessionStorage.setItem('nai_review_counted','1');
+      st.opens=(st.opens||0)+1;
+    }
+  }catch(e){st.opens=(st.opens||0)+1;}
+  save(st);
+  function eligible(){
+    if(st.status==='done'||st.status==='never')return false;
+    if((st.shown||0)>=3)return false;
+    if(st.snoozeUntil&&Date.now()<st.snoozeUntil)return false;
+    if(!localStorage.getItem('nai_myname'))return false;
+    return (st.opens||0)>=5 && (Date.now()-st.first)>=3*DAY;
+  }
+  function show(){
+    if(!eligible()||document.getElementById('qalam-review-card'))return;
+    var en=false; try{en=localStorage.getItem('nai_lang')==='en'}catch(e){}
+    st.shown=(st.shown||0)+1; st.lastShown=Date.now(); save(st);
+    var box=document.createElement('div'); box.id='qalam-review-card';
+    box.setAttribute('role','dialog'); box.setAttribute('aria-label',en?'Rate QALAM':'Noter QALAM');
+    box.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:520px;margin:0 auto;background:var(--card-bg,#14213d);color:var(--text,#fff);border:2px solid #ffd700;border-radius:18px;padding:16px;box-shadow:0 10px 35px rgba(0,0,0,.45);font-family:inherit;text-align:center';
+    box.innerHTML='<div style="font-size:30px">⭐⭐⭐⭐⭐</div>'+
+      '<p style="font-weight:800;font-size:17px;margin:6px 0">'+(en?'Do you enjoy QALAM?':'QALAM te plaît ?')+'</p>'+
+      '<p style="font-size:14px;line-height:1.5;margin:0 0 14px;opacity:.9">'+(en?'A short review on Google Play helps other people discover the app. Thank you!':'Un petit avis sur Google Play aide d’autres personnes à découvrir l’application. Merci !')+'</p>';
+    function btn(label,bg,color,fn){
+      var b=document.createElement('button'); b.textContent=label;
+      b.style.cssText='border:none;border-radius:12px;padding:12px 14px;margin:4px;font-weight:800;font-size:15px;cursor:pointer;background:'+bg+';color:'+color;
+      b.onclick=fn; box.appendChild(b); return b;
+    }
+    btn(en?'⭐ Rate QALAM':'⭐ Noter QALAM','#ffd700','#000',function(){
+      st.status='done'; save(st); box.remove();
+      window.open(URL,'_blank','noopener');
+    });
+    btn(en?'Later':'Plus tard','rgba(255,255,255,.14)','inherit',function(){
+      st.snoozeUntil=Date.now()+14*DAY; save(st); box.remove();
+    });
+    btn(en?'No thanks':'Non merci','transparent','inherit',function(){
+      st.status='never'; save(st); box.remove();
+    });
+    document.body.appendChild(box);
+  }
+  setTimeout(show,20000);
+})();
+</script>
 </body>
 </html>
