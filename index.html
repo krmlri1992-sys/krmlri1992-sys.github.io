@@ -4244,58 +4244,95 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
   }
 
 
-  // Illustrations humaines des positions de la priere, dessinees pour QALAM
-  // Homme en priere, visage simple sans details, lisible sombre et clair.
+  // Silhouettes pleines des positions de la priere, dessinees pour QALAM
+  // Profil clair, grandes formes, tapis de priere : chaque position sans ambiguite.
   function PrayerPoseIcon({ pose }) {
-    const skin="#c68863", robe="#f7f0df", shade="#e3d3ef", pants="#416f92", cap="#ffffff", beard="#3b2b2b", outline="#5b3a6e", mat="#7a4a8e", gold="#e8b64c";
-    const el=(t,props,key)=>React.createElement(t,{key,...props});
-    const head=(cx,cy,turn)=>[
-      el("circle",{cx,cy,r:10,fill:skin,stroke:outline,strokeWidth:1.6},"head"),
-      el("path",{d:`M ${cx-10} ${cy-3} Q ${cx} ${cy-16} ${cx+10} ${cy-3} L ${cx+10} ${cy-1} L ${cx-10} ${cy-1} Z`,fill:cap,stroke:outline,strokeWidth:1.4},"cap"),
-      el("path",{d:`M ${cx+(turn?3:-6)} ${cy+5} Q ${cx+(turn?10:0)} ${cy+13} ${cx+(turn?2:-7)} ${cy+10} Q ${cx-8} ${cy+6} ${cx+(turn?3:-6)} ${cy+5} Z`,fill:beard,opacity:.9},"beard"),
-      el("circle",{cx:cx+(turn?5:-3),cy:cy+1,r:1.3,fill:beard},"eye")
+    const skin="#c68863", robe="#f7f0df", shade="#cfc0e8", pants="#2f6f8f", cap="#ffffff", beard="#2d2020", outline="#402654", mat="#7a4a8e", gold="#e8b64c";
+    let k=0;
+    const el=(t,props)=>React.createElement(t,{key:"e"+(k++),...props});
+    const poly=(pts,fill,ow)=>el("polygon",{points:pts.map(p=>p.join(",")).join(" "),fill,stroke:outline,strokeWidth:ow==null?1.6:ow,strokeLinejoin:"round"});
+    const circ=(cx,cy,r,fill,ow)=>el("circle",{cx,cy,r,fill,stroke:outline,strokeWidth:ow==null?1.4:ow});
+    const ell=(cx,cy,rx,ry,fill,ow)=>el("ellipse",{cx,cy,rx,ry,fill,stroke:outline,strokeWidth:ow==null?1.2:ow});
+    const limb=(pts,col,w)=>[
+      el("polyline",{points:pts.map(p=>p.join(",")).join(" "),fill:"none",stroke:outline,strokeWidth:w+2.2,strokeLinecap:"round",strokeLinejoin:"round"}),
+      el("polyline",{points:pts.map(p=>p.join(",")).join(" "),fill:"none",stroke:col,strokeWidth:w,strokeLinecap:"round",strokeLinejoin:"round"})
     ];
-    const limb=(x1,y1,x2,y2,w,col,key)=>el("line",{x1,y1,x2,y2,stroke:col,strokeWidth:w,strokeLinecap:"round"},"limb"+key);
-    const hand=(cx,cy,key)=>el("circle",{cx,cy,r:4.6,fill:skin,stroke:outline,strokeWidth:1.2},"hand"+key);
-    const foot=(cx,cy,key)=>el("ellipse",{cx,cy,rx:7,ry:3.2,fill:skin,stroke:outline,strokeWidth:1.1},"foot"+key);
-    const standing=(arms,turn)=>[
-      ...head(60,18,turn),
-      el("path",{d:"M47 31 Q60 26 73 31 L79 76 L41 76 Z",fill:robe,stroke:outline,strokeWidth:1.8},"robe"),
-      el("path",{d:"M60 29 L60 76 L41 76 L47 31 Q54 28 60 29 Z",fill:shade,opacity:.55},"shade"),
-      limb(52,74,50,96,11,pants,"l1"), limb(68,74,70,96,11,pants,"l2"),
-      foot(48,99,"f1"), foot(72,99,"f2"), ...arms
+    const head=(cx,cy,turn)=>[
+      circ(cx,cy,11,skin),
+      poly([[cx+8,cy-2],[cx+16,cy+3],[cx+8,cy+6]],skin,1),
+      el("path",{d:`M ${cx-11} ${cy} A 11 11 0 0 1 ${cx+11} ${cy} Z`,fill:cap,stroke:outline,strokeWidth:1.4}),
+      poly([[cx+2,cy+6],[cx+11,cy+5],[cx+8,cy+14],[cx-1,cy+11]],beard,0.8),
+      circ(cx+5,cy+1,1.4,beard,0),
+      ...(turn?[circ(cx-2,cy+1,1.4,beard,0)]:[])
+    ];
+    const standing=(arms)=>[
+      poly([[65,70],[79,70],[78,104],[63,104]],pants),
+      poly([[82,70],[96,70],[98,104],[84,104]],pants),
+      ell(68,106,10,4,skin), ell(92,106,10,4,skin),
+      poly([[63,34],[95,32],[100,76],[59,76]],robe,1.8),
+      ...head(80,19,false), ...arms
     ];
     const seated=(extra,turn)=>[
-      ...head(58,24,turn),
-      el("path",{d:"M45 37 Q58 32 71 37 L76 74 L40 74 Z",fill:robe,stroke:outline,strokeWidth:1.8},"robe"),
-      el("path",{d:"M38 78 Q58 68 84 78 L88 94 Q58 100 32 94 Z",fill:pants,stroke:outline,strokeWidth:1.6},"legs"),
-      foot(88,96,"f1"), foot(34,96,"f2"),
-      limb(48,45,38,68,10,robe,"a1"), limb(68,45,80,68,10,robe,"a2"),
-      hand(37,70,"h1"), hand(81,70,"h2"), ...(extra||[])
+      poly([[46,97],[114,90],[114,103],[46,107]],pants),
+      ell(42,103,9,4,skin),
+      ...limb([[60,84],[110,93]],pants,17),
+      poly([[58,38],[88,36],[94,82],[54,84]],robe,1.8),
+      ...head(74,23,turn),
+      ...limb([[64,46],[76,68],[96,84]],robe,11), circ(98,85,5.5,skin),
+      ...limb([[86,46],[100,66],[112,84]],robe,11), circ(113,86,5.5,skin),
+      ...(extra||[])
     ];
     const poses={
-      takbir: standing([limb(49,38,34,20,11,robe,"a1"),limb(71,38,86,20,11,robe,"a2"),hand(32,17,"h1"),hand(88,17,"h2")]),
-      qiyam: standing([limb(48,40,58,54,10,robe,"a1"),limb(72,40,62,56,10,robe,"a2"),hand(60,55,"h1")]),
-      qawma: standing([limb(48,40,40,64,10,robe,"a1"),limb(72,40,80,64,10,robe,"a2"),hand(39,67,"h1"),hand(81,67,"h2")]),
+      takbir: standing([
+        ...limb([[67,42],[50,32],[48,15]],robe,12),
+        ...limb([[93,42],[108,32],[110,15]],robe,12),
+        circ(48,12,6,skin), circ(110,12,6,skin)
+      ]),
+      qiyam: standing([
+        ...limb([[66,42],[56,60],[80,52]],robe,11),
+        ...limb([[94,42],[102,60],[79,57]],robe,11),
+        circ(80,54,5.5,skin)
+      ]),
+      qawma: standing([
+        ...limb([[66,42],[55,70]],robe,12),
+        ...limb([[94,42],[105,70]],robe,12),
+        circ(54,73,5.5,skin), circ(106,73,5.5,skin)
+      ]),
       ruku:[
-        limb(38,58,36,96,12,pants,"l1"), limb(50,58,52,96,12,pants,"l2"), foot(34,99,"f1"), foot(54,99,"f2"),
-        el("path",{d:"M32 48 L82 38 L88 54 L42 66 Z",fill:robe,stroke:outline,strokeWidth:1.8},"torso"),
-        ...head(94,45,false),
-        limb(78,50,58,72,10,robe,"a1"), limb(84,52,66,74,10,robe,"a2"), hand(57,74,"h1"), hand(65,76,"h2")
+        poly([[56,56],[71,56],[69,104],[54,104]],pants),
+        poly([[75,56],[90,56],[92,104],[77,104]],pants),
+        ell(61,106,10,4,skin), ell(84,106,10,4,skin),
+        poly([[54,40],[106,32],[113,53],[61,64]],robe,1.8),
+        ...head(124,42,false),
+        ...limb([[98,50],[68,80]],robe,11),
+        ...limb([[107,52],[84,82]],robe,11),
+        circ(67,82,6,skin), circ(84,84,6,skin)
       ],
       sujud:[
-        el("path",{d:"M18 92 Q28 72 48 70 L58 86 L44 97 L20 97 Z",fill:pants,stroke:outline,strokeWidth:1.6},"legs"),
-        foot(16,96,"f1"),
-        el("path",{d:"M42 72 L84 58 L94 76 L56 90 Z",fill:robe,stroke:outline,strokeWidth:1.8},"torso"),
-        ...head(98,84,false),
-        limb(82,70,96,94,10,robe,"a1"), limb(74,76,84,95,10,robe,"a2"), hand(98,96,"h1"), hand(85,97,"h2")
+        poly([[22,96],[64,92],[66,105],[24,107]],pants),
+        ell(19,102,8,4,skin),
+        ...limb([[42,68],[62,97]],pants,19),
+        ...limb([[44,66],[100,84]],robe,25),
+        ell(43,67,12,10,robe,0),
+        circ(124,96,11,skin),
+        el("path",{d:"M 113 96 A 11 11 0 0 1 135 96 Z",fill:cap,stroke:outline,strokeWidth:1.4}),
+        poly([[128,102],[138,106],[126,108]],skin,0.8),
+        ...limb([[98,84],[86,68],[112,100]],robe,11), ell(116,103,8,4,skin),
+        ...limb([[88,88],[78,74],[100,101]],shade,10), ell(103,104,8,4,skin)
       ],
       jalsa: seated(),
-      tashahhud: seated([limb(81,70,86,58,4,skin,"finger")]),
-      taslim: seated([],true)
+      tashahhud: seated([
+        ...limb([[113,86],[114,70]],skin,4),
+        el("circle",{cx:115,cy:69,r:11,fill:"none",stroke:gold,strokeWidth:2})
+      ]),
+      taslim: seated([
+        el("path",{d:"M 56 16 A 22 17 0 0 1 94 11",fill:"none",stroke:gold,strokeWidth:3,strokeLinecap:"round"}),
+        poly([[92,5],[105,11],[92,18]],gold,0.8)
+      ],true)
     };
-    return React.createElement("svg",{viewBox:"0 0 120 108",width:96,height:86,role:"img","aria-label":pose},
-      el("rect",{x:8,y:99,width:104,height:7,rx:3,fill:mat,stroke:gold,strokeWidth:1.6},"mat"),
+    return React.createElement("svg",{viewBox:"0 0 160 120",role:"img","aria-label":pose,style:{width:"100%",maxWidth:176,height:"auto",display:"block",margin:"0 auto"}},
+      poly([[6,108],[154,108],[147,117],[13,117]],mat,1.6),
+      el("line",{x1:16,y1:112,x2:144,y2:112,stroke:gold,strokeWidth:1.4}),
       ...(poses[pose]||poses.qiyam));
   }
   var PRAYER_POSES = [
