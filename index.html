@@ -4244,25 +4244,59 @@ AMB.ciel = { label: "Vide du ciel", k: 0.53, make: function(ctx, N, out, T) {
   }
 
 
-  // Illustrations des positions de la priere, dessinees pour QALAM
-  // (silhouettes de profil, libres de droits), dans l'ordre d'une rak'a.
-  function PrayerPoseIcon({ pose, color }) {
-    const c = color || "#ffd700";
-    const line = (x1, y1, x2, y2, key) => /* @__PURE__ */ React.createElement("line", { key, x1, y1, x2, y2, stroke: c, strokeWidth: 5, strokeLinecap: "round" });
-    const head = (cx, cy) => /* @__PURE__ */ React.createElement("circle", { cx, cy, r: 7, fill: "none", stroke: c, strokeWidth: 4 });
-    const poses = {
-      takbir: [head(50,16), line(50,23,50,54,"b"), line(50,31,33,14,"a1"), line(50,31,67,14,"a2"), line(50,54,41,87,"l1"), line(50,54,59,87,"l2")],
-      qiyam: [head(50,16), line(50,23,50,54,"b"), line(50,31,39,43,"a1"), line(39,43,57,45,"a2"), line(50,54,41,87,"l1"), line(50,54,59,87,"l2")],
-      ruku: [head(70,40), line(38,47,64,42,"b"), line(60,43,50,68,"a1"), line(64,44,55,69,"a2"), line(38,47,35,87,"l1"), line(38,47,46,87,"l2")],
-      qawma: [head(50,16), line(50,23,50,54,"b"), line(50,31,40,52,"a1"), line(50,31,60,52,"a2"), line(50,54,41,87,"l1"), line(50,54,59,87,"l2")],
-      sujud: [head(76,79), line(44,57,70,74,"b"), line(64,68,80,86,"a1"), line(44,57,38,85,"l1"), line(38,85,22,85,"l2")],
-      jalsa: [head(48,28), line(48,35,48,60,"b"), line(48,43,64,62,"a1"), line(48,60,72,68,"l1"), line(72,68,56,87,"l2"), line(48,60,36,83,"l3"), line(36,83,58,86,"l4")],
-      tashahhud: [head(48,28), line(48,35,48,60,"b"), line(48,43,64,60,"a1"), line(64,60,70,53,"a2"), line(48,60,72,68,"l1"), line(72,68,56,87,"l2"), line(48,60,36,83,"l3"), line(36,83,58,86,"l4")],
-      taslim: [head(57,16), line(50,23,50,54,"b"), line(50,31,39,43,"a1"), line(39,43,57,45,"a2"), line(50,54,41,87,"l1"), line(50,54,59,87,"l2")]
+  // Illustrations humaines des positions de la priere, dessinees pour QALAM
+  // Homme en priere, visage simple sans details, lisible sombre et clair.
+  function PrayerPoseIcon({ pose }) {
+    const skin="#c68863", robe="#f7f0df", shade="#e3d3ef", pants="#416f92", cap="#ffffff", beard="#3b2b2b", outline="#5b3a6e", mat="#7a4a8e", gold="#e8b64c";
+    const el=(t,props,key)=>React.createElement(t,{key,...props});
+    const head=(cx,cy,turn)=>[
+      el("circle",{cx,cy,r:10,fill:skin,stroke:outline,strokeWidth:1.6},"head"),
+      el("path",{d:`M ${cx-10} ${cy-3} Q ${cx} ${cy-16} ${cx+10} ${cy-3} L ${cx+10} ${cy-1} L ${cx-10} ${cy-1} Z`,fill:cap,stroke:outline,strokeWidth:1.4},"cap"),
+      el("path",{d:`M ${cx+(turn?3:-6)} ${cy+5} Q ${cx+(turn?10:0)} ${cy+13} ${cx+(turn?2:-7)} ${cy+10} Q ${cx-8} ${cy+6} ${cx+(turn?3:-6)} ${cy+5} Z`,fill:beard,opacity:.9},"beard"),
+      el("circle",{cx:cx+(turn?5:-3),cy:cy+1,r:1.3,fill:beard},"eye")
+    ];
+    const limb=(x1,y1,x2,y2,w,col,key)=>el("line",{x1,y1,x2,y2,stroke:col,strokeWidth:w,strokeLinecap:"round"},"limb"+key);
+    const hand=(cx,cy,key)=>el("circle",{cx,cy,r:4.6,fill:skin,stroke:outline,strokeWidth:1.2},"hand"+key);
+    const foot=(cx,cy,key)=>el("ellipse",{cx,cy,rx:7,ry:3.2,fill:skin,stroke:outline,strokeWidth:1.1},"foot"+key);
+    const standing=(arms,turn)=>[
+      ...head(60,18,turn),
+      el("path",{d:"M47 31 Q60 26 73 31 L79 76 L41 76 Z",fill:robe,stroke:outline,strokeWidth:1.8},"robe"),
+      el("path",{d:"M60 29 L60 76 L41 76 L47 31 Q54 28 60 29 Z",fill:shade,opacity:.55},"shade"),
+      limb(52,74,50,96,11,pants,"l1"), limb(68,74,70,96,11,pants,"l2"),
+      foot(48,99,"f1"), foot(72,99,"f2"), ...arms
+    ];
+    const seated=(extra,turn)=>[
+      ...head(58,24,turn),
+      el("path",{d:"M45 37 Q58 32 71 37 L76 74 L40 74 Z",fill:robe,stroke:outline,strokeWidth:1.8},"robe"),
+      el("path",{d:"M38 78 Q58 68 84 78 L88 94 Q58 100 32 94 Z",fill:pants,stroke:outline,strokeWidth:1.6},"legs"),
+      foot(88,96,"f1"), foot(34,96,"f2"),
+      limb(48,45,38,68,10,robe,"a1"), limb(68,45,80,68,10,robe,"a2"),
+      hand(37,70,"h1"), hand(81,70,"h2"), ...(extra||[])
+    ];
+    const poses={
+      takbir: standing([limb(49,38,34,20,11,robe,"a1"),limb(71,38,86,20,11,robe,"a2"),hand(32,17,"h1"),hand(88,17,"h2")]),
+      qiyam: standing([limb(48,40,58,54,10,robe,"a1"),limb(72,40,62,56,10,robe,"a2"),hand(60,55,"h1")]),
+      qawma: standing([limb(48,40,40,64,10,robe,"a1"),limb(72,40,80,64,10,robe,"a2"),hand(39,67,"h1"),hand(81,67,"h2")]),
+      ruku:[
+        limb(38,58,36,96,12,pants,"l1"), limb(50,58,52,96,12,pants,"l2"), foot(34,99,"f1"), foot(54,99,"f2"),
+        el("path",{d:"M32 48 L82 38 L88 54 L42 66 Z",fill:robe,stroke:outline,strokeWidth:1.8},"torso"),
+        ...head(94,45,false),
+        limb(78,50,58,72,10,robe,"a1"), limb(84,52,66,74,10,robe,"a2"), hand(57,74,"h1"), hand(65,76,"h2")
+      ],
+      sujud:[
+        el("path",{d:"M18 92 Q28 72 48 70 L58 86 L44 97 L20 97 Z",fill:pants,stroke:outline,strokeWidth:1.6},"legs"),
+        foot(16,96,"f1"),
+        el("path",{d:"M42 72 L84 58 L94 76 L56 90 Z",fill:robe,stroke:outline,strokeWidth:1.8},"torso"),
+        ...head(98,84,false),
+        limb(82,70,96,94,10,robe,"a1"), limb(74,76,84,95,10,robe,"a2"), hand(98,96,"h1"), hand(85,97,"h2")
+      ],
+      jalsa: seated(),
+      tashahhud: seated([limb(81,70,86,58,4,skin,"finger")]),
+      taslim: seated([],true)
     };
-    return /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 100 96", width: 84, height: 80, role: "img", "aria-label": pose },
-      /* @__PURE__ */ React.createElement("line", { x1: 8, y1: 89, x2: 92, y2: 89, stroke: c, strokeWidth: 2, strokeLinecap: "round", opacity: 0.45 }),
-      poses[pose] || poses.qiyam);
+    return React.createElement("svg",{viewBox:"0 0 120 108",width:96,height:86,role:"img","aria-label":pose},
+      el("rect",{x:8,y:99,width:104,height:7,rx:3,fill:mat,stroke:gold,strokeWidth:1.6},"mat"),
+      ...(poses[pose]||poses.qiyam));
   }
   var PRAYER_POSES = [
     { pose: "takbir", fr: "1. Takbir d'ouverture", en: "1. Opening Takbir", dfr: "Debout, mains levées : « Allahu Akbar »", den: "Standing, hands raised: “Allahu Akbar”" },
