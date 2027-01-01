@@ -304,13 +304,14 @@ var NourApp = (() => {
       var A = hex(a), B = hex(b);
       return "rgb(" + A.map(function(v, i) { return Math.round(v + (B[i] - v) * t); }).join(",") + ")";
     };
-    var NIGHT = { top: "#101736", mid: "#1d2350", bot: "#2c2a5e", stars: 1 };
-    var DAWN  = { top: "#3b3a6e", mid: "#b96a7d", bot: "#f2b879", stars: 0.25 };
-    var RISE  = { top: "#8fc1e3", mid: "#f6c99b", bot: "#f9dfae", stars: 0 };
-    var DAY   = { top: "#a8d4f0", mid: "#cfeaf7", bot: "#fdf3d8", stars: 0 };
-    var ASR   = { top: "#9fc3e8", mid: "#f2cf9e", bot: "#f7b98a", stars: 0 };
-    var SET   = { top: "#5b4a8a", mid: "#c65d7b", bot: "#f59e6c", stars: 0.15 };
-    var DUSK  = { top: "#232052", mid: "#4a3a72", bot: "#8a5a7d", stars: 0.7 };
+    var NIGHT = { top: "#0a1030", mid: "#16205c", bot: "#2a2a6e", stars: 1 };
+    var DAWN  = { top: "#332a6e", mid: "#b85a72", bot: "#f59e4d", stars: 0.2 };
+    var RISE  = { top: "#3a7fc4", mid: "#6fa8dc", bot: "#f2c184", stars: 0 };
+    var MORNING = { top: "#2a74bd", mid: "#4a94d6", bot: "#8fc3ec", stars: 0 };
+    var DAY   = { top: "#1c66b8", mid: "#3585cf", bot: "#6db3e8", stars: 0 };
+    var ASR   = { top: "#2a74bd", mid: "#5b9bd5", bot: "#e8a56b", stars: 0 };
+    var SET   = { top: "#3a2a72", mid: "#c44f6e", bot: "#f5823c", stars: 0.15 };
+    var DUSK  = { top: "#191447", mid: "#3d2f6e", bot: "#7a4a72", stars: 0.7 };
     var d = new Date(nowMs);
     var now = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
     var fajr = times ? parseHM(times.fajr) : null;
@@ -322,12 +323,12 @@ var NourApp = (() => {
     var stops;
     if (fajr !== null && sunrise !== null && dhuhr !== null && asr !== null && maghrib !== null && isha !== null) {
       stops = [
-        [fajr - 90, NIGHT], [fajr, DAWN], [sunrise, RISE], [dhuhr, DAY],
-        [asr, ASR], [maghrib, SET], [isha, DUSK], [isha + 90, NIGHT]
+        [fajr - 90, NIGHT], [fajr, DAWN], [sunrise, RISE], [sunrise + 75, MORNING], [dhuhr, DAY],
+        [asr - 75, DAY], [asr, ASR], [maghrib, SET], [isha, DUSK], [isha + 90, NIGHT]
       ];
     } else {
       // Sans horaires calcules (GPS en attente) : repli sur l'heure locale.
-      stops = [[300, NIGHT], [360, DAWN], [450, RISE], [720, DAY], [960, ASR], [1140, SET], [1230, DUSK], [1320, NIGHT]];
+      stops = [[300, NIGHT], [360, DAWN], [450, RISE], [525, MORNING], [720, DAY], [885, DAY], [960, ASR], [1140, SET], [1230, DUSK], [1320, NIGHT]];
     }
     var a = stops[0][1], b = stops[stops.length - 1][1], t = 0;
     if (now <= stops[0][0]) { a = b = stops[0][1]; }
@@ -351,13 +352,13 @@ var NourApp = (() => {
       var v = rgb.match(/\d+/g).map(Number);
       return (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / 255;
     };
-    var lightText = lum(mid) < 0.38;
-    var lightTitle = lum(top) < 0.52;
+    var lightText = lum(mid) < 0.65;
+    var lightTitle = lum(top) < 0.65;
     // Voile de lisibilite : en theme sombre, le ciel reste assombri pour
     // garder le texte blanc lisible et ne pas changer l'esprit du sombre ;
     // en theme clair, voile creme tres leger, le texte bascule en creme
     // quand le ciel devient sombre (aube, coucher, nuit).
-    var veil = isDarkTheme ? "rgba(5,11,31,0.55)" : "rgba(255,244,230,0.16)";
+    var veil = isDarkTheme ? "rgba(5,11,31,0.15)" : "rgba(255,244,230,0.06)";
     return {
       background: "linear-gradient(180deg," + veil + " 0%," + veil + " 100%),linear-gradient(180deg," + top + " 0%," + mid + " 55%," + bot + " 100%)",
       stars: Math.round(stars * 100) / 100,
