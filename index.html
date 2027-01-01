@@ -7076,31 +7076,90 @@ var HADITH_STORIES_EN = [
 
 
   // Lecture audio des récits de hadiths (voix conteur, fichiers audio/hadith-hsXXX.mp3 hébergés avec le site)
-  function HadithAudioBtn({ h, color }) {
-    const [playing, setPlaying] = (0, import_react.useState)(false);
-    const [err, setErr] = (0, import_react.useState)(false);
-    (0, import_react.useEffect)(() => () => {
-      const a = window.__qalamHadithAudio;
-      if (a && a.dataset.hid === h.id) { a.pause(); }
-    }, [h.id]);
-    const toggle = () => {
-      let a = window.__qalamHadithAudio;
-      if (!a) { a = new Audio(); a.preload = "none"; window.__qalamHadithAudio = a; }
-      if (a.dataset.hid === h.id && !a.paused) { a.pause(); setPlaying(false); return; }
-      if (a.dataset.hid !== h.id) {
-        a.pause();
-        a.src = "audio/hadith-" + h.id + ".mp3";
-        a.dataset.hid = h.id;
-        a.onended = () => setPlaying(false);
-        a.onerror = () => { setPlaying(false); setErr(true); };
-      }
-      setErr(false);
-      a.play().then(() => setPlaying(true)).catch(() => { setPlaying(false); setErr(true); });
+  // Enchaînement automatique : à la fin d'un récit, le suivant démarre tout seul (écoute en voiture
+  // sans toucher le téléphone), jusqu'au dernier, puis arrêt propre. Pause manuelle = pas d'enchaînement.
+  function hadithAudioSnapshot() {
+    const a = window.__qalamHadithAudio;
+    return {
+      hid: a && a.dataset ? (a.dataset.hid || null) : null,
+      playing: !!(a && !a.paused && !a.ended),
+      errHid: window.__qalamHadithErr || null
     };
+  }
+  function hadithAudioNotify() {
+    try { window.dispatchEvent(new Event("qalam-hadith-audio")); } catch (e) {}
+  }
+  function playHadithAt(idx) {
+    const list = HADITH_STORIES_FR;
+    if (idx < 0 || idx >= list.length) return;
+    let a = window.__qalamHadithAudio;
+    if (!a) { a = new Audio(); a.preload = "auto"; window.__qalamHadithAudio = a; }
+    const h = list[idx];
+    window.__qalamHadithErr = null;
+    a.pause();
+    a.src = "audio/hadith-" + h.id + ".mp3";
+    a.dataset.hid = h.id;
+    a.onended = () => {
+      const cur = list.findIndex((x) => x.id === a.dataset.hid);
+      if (cur >= 0 && cur < list.length - 1) { playHadithAt(cur + 1); }
+      else { hadithAudioNotify(); }
+    };
+    a.onerror = () => { window.__qalamHadithErr = a.dataset.hid; hadithAudioNotify(); };
+    a.onplay = hadithAudioNotify;
+    a.onpause = hadithAudioNotify;
+    try {
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: h.titre, artist: "QALAM — Histoires de Hadiths" });
+        navigator.mediaSession.setActionHandler("play", () => { a.play().catch(() => {}); });
+        navigator.mediaSession.setActionHandler("pause", () => { a.pause(); });
+        navigator.mediaSession.setActionHandler("nexttrack", () => {
+          const cur = list.findIndex((x) => x.id === a.dataset.hid);
+          if (cur >= 0 && cur < list.length - 1) playHadithAt(cur + 1);
+        });
+        navigator.mediaSession.setActionHandler("previoustrack", () => {
+          const cur = list.findIndex((x) => x.id === a.dataset.hid);
+          if (cur > 0) playHadithAt(cur - 1);
+        });
+      }
+    } catch (e) {}
+    a.play().then(hadithAudioNotify).catch(() => { window.__qalamHadithErr = h.id; hadithAudioNotify(); });
+    hadithAudioNotify();
+  }
+  function HadithAudioBtn({ h, color }) {
+    const [snap, setSnap] = (0, import_react.useState)(hadithAudioSnapshot);
+    (0, import_react.useEffect)(() => {
+      const upd = () => setSnap(hadithAudioSnapshot());
+      window.addEventListener("qalam-hadith-audio", upd);
+      upd();
+      return () => window.removeEventListener("qalam-hadith-audio", upd);
+    }, []);
+    const idx = HADITH_STORIES_FR.findIndex((x) => x.id === h.id);
+    const isCurrent = snap.hid === h.id;
+    const playingThis = isCurrent && snap.playing;
+    const other = snap.hid && !isCurrent ? HADITH_STORIES_FR.find((x) => x.id === snap.hid) : null;
+    const toggle = () => {
+      const a = window.__qalamHadithAudio;
+      if (playingThis && a) { a.pause(); hadithAudioNotify(); return; }
+      if (isCurrent && a && a.src) {
+        window.__qalamHadithErr = null;
+        a.play().then(hadithAudioNotify).catch(() => { window.__qalamHadithErr = h.id; hadithAudioNotify(); });
+        return;
+      }
+      playHadithAt(idx);
+    };
+    const label = playingThis ? "\u23F8 Pause"
+      : isCurrent ? "\u25B6 Reprendre le r\xE9cit"
+      : other && snap.playing ? "\u{1F50A} \xC9couter ce r\xE9cit"
+      : "\u{1F50A} \xC9couter le r\xE9cit";
+    const info = other && snap.playing
+      ? "Lecture en cours : " + other.titre + " \u2014 les r\xE9cits s'encha\xEEnent automatiquement."
+      : idx === HADITH_STORIES_FR.length - 1
+        ? "Dernier r\xE9cit : la lecture s'arr\xEAtera \xE0 la fin."
+        : "Les r\xE9cits s'encha\xEEnent automatiquement, pratique en voiture sans toucher le t\xE9l\xE9phone.";
     return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 10 } },
-      /* @__PURE__ */ React.createElement("button", { onClick: toggle, style: { width: "100%", padding: "13px", background: color, border: "none", borderRadius: 12, color: "#000", fontWeight: 800, fontSize: 16, cursor: "pointer" } },
-        playing ? "\u23F8 Pause" : "\u{1F50A} \xC9couter le r\xE9cit"),
-      err && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 13, margin: "6px 0 0", textAlign: "center" } }, "Audio indisponible pour le moment (connexion requise)."));
+      /* @__PURE__ */ React.createElement("button", { onClick: toggle, style: { width: "100%", padding: "13px", background: color, border: "none", borderRadius: 12, color: "#000", fontWeight: 800, fontSize: 16, cursor: "pointer" } }, label),
+      /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 13, margin: "6px 0 0", textAlign: "center" } }, info),
+      snap.errHid === h.id && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 13, margin: "6px 0 0", textAlign: "center" } }, "Audio indisponible pour le moment (connexion requise)."));
   }
 
   function HadithStoriesPage({ setPage, lang }) {
