@@ -7074,6 +7074,35 @@ var HADITH_STORIES_EN = [
   }
 ];
 
+
+  // Lecture audio des récits de hadiths (voix conteur, fichiers audio/hadith-hsXXX.mp3 hébergés avec le site)
+  function HadithAudioBtn({ h, color }) {
+    const [playing, setPlaying] = (0, import_react.useState)(false);
+    const [err, setErr] = (0, import_react.useState)(false);
+    (0, import_react.useEffect)(() => () => {
+      const a = window.__qalamHadithAudio;
+      if (a && a.dataset.hid === h.id) { a.pause(); }
+    }, [h.id]);
+    const toggle = () => {
+      let a = window.__qalamHadithAudio;
+      if (!a) { a = new Audio(); a.preload = "none"; window.__qalamHadithAudio = a; }
+      if (a.dataset.hid === h.id && !a.paused) { a.pause(); setPlaying(false); return; }
+      if (a.dataset.hid !== h.id) {
+        a.pause();
+        a.src = "audio/hadith-" + h.id + ".mp3";
+        a.dataset.hid = h.id;
+        a.onended = () => setPlaying(false);
+        a.onerror = () => { setPlaying(false); setErr(true); };
+      }
+      setErr(false);
+      a.play().then(() => setPlaying(true)).catch(() => { setPlaying(false); setErr(true); });
+    };
+    return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 10 } },
+      /* @__PURE__ */ React.createElement("button", { onClick: toggle, style: { width: "100%", padding: "13px", background: color, border: "none", borderRadius: 12, color: "#000", fontWeight: 800, fontSize: 16, cursor: "pointer" } },
+        playing ? "\u23F8 Pause" : "\u{1F50A} \xC9couter le r\xE9cit"),
+      err && /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 13, margin: "6px 0 0", textAlign: "center" } }, "Audio indisponible pour le moment (connexion requise)."));
+  }
+
   function HadithStoriesPage({ setPage, lang }) {
     const t = T[lang] || T.fr;
     const [selected, setSelected] = (0, import_react.useState)(null);
@@ -7090,7 +7119,7 @@ var HADITH_STORIES_EN = [
     if (selected !== null) {
       const h = data[selected];
       const color = catColors[h.categorie] || "#ffd700";
-      return /* @__PURE__ */ React.createElement("div", { style: { padding: "0 16px 40px" } }, /* @__PURE__ */ React.createElement(BackBtn, { onBack: () => setSelected(null), lang }), /* @__PURE__ */ React.createElement(NeonCard, { color, style: { padding: "18px", marginBottom: 14, textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { background: color, color: "#000", fontSize: 12, fontWeight: 800, borderRadius: 20, padding: "3px 10px" } }, h.duree_lecture), /* @__PURE__ */ React.createElement("h2", { style: { color: "var(--text)", fontSize: 20, fontWeight: 800, margin: "10px 0 4px" } }, h.titre), /* @__PURE__ */ React.createElement("p", { style: { color, fontSize: 13, fontWeight: 600, margin: 0 } }, h.source)), /* @__PURE__ */ React.createElement(NeonCard, { color, style: { padding: "14px", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("p", { style: { color, fontWeight: 700, fontSize: 15, margin: "0 0 8px" } }, lang === "en" ? "\u{1F4D6} Story" : "\u{1F4D6} R\xE9cit"), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, lineHeight: 1.7, margin: 0 } }, h.recit)), /* @__PURE__ */ React.createElement(NeonCard, { color: "#ffd700", style: { padding: "14px", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 700, fontSize: 15, margin: "0 0 8px" } }, lang === "en" ? "\u{1F4A1} Lesson" : "\u{1F4A1} Le\xE7on"), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, lineHeight: 1.7, margin: 0, fontStyle: "italic" } }, h.lecon)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10 } }, selected > 0 && /* @__PURE__ */ React.createElement("button", { onClick: () => setSelected((s) => s - 1), style: { flex: 1, padding: "13px", background: "var(--input-bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)", fontWeight: 700, fontSize: 16, cursor: "pointer" } }, t.asmaPrev), selected < data.length - 1 && /* @__PURE__ */ React.createElement("button", { onClick: () => setSelected((s) => s + 1), style: { flex: 1, padding: "13px", background: color, border: "none", borderRadius: 12, color: "#000", fontWeight: 800, fontSize: 16, cursor: "pointer" } }, t.asmaNext)));
+      return /* @__PURE__ */ React.createElement("div", { style: { padding: "0 16px 40px" } }, /* @__PURE__ */ React.createElement(BackBtn, { onBack: () => setSelected(null), lang }), /* @__PURE__ */ React.createElement(NeonCard, { color, style: { padding: "18px", marginBottom: 14, textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { background: color, color: "#000", fontSize: 12, fontWeight: 800, borderRadius: 20, padding: "3px 10px" } }, h.duree_lecture), /* @__PURE__ */ React.createElement("h2", { style: { color: "var(--text)", fontSize: 20, fontWeight: 800, margin: "10px 0 4px" } }, h.titre), /* @__PURE__ */ React.createElement("p", { style: { color, fontSize: 13, fontWeight: 600, margin: 0 } }, h.source)), lang !== "en" && /* @__PURE__ */ React.createElement(HadithAudioBtn, { key: h.id, h, color }), /* @__PURE__ */ React.createElement(NeonCard, { color, style: { padding: "14px", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("p", { style: { color, fontWeight: 700, fontSize: 15, margin: "0 0 8px" } }, lang === "en" ? "\u{1F4D6} Story" : "\u{1F4D6} R\xE9cit"), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, lineHeight: 1.7, margin: 0 } }, h.recit)), /* @__PURE__ */ React.createElement(NeonCard, { color: "#ffd700", style: { padding: "14px", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#ffd700", fontWeight: 700, fontSize: 15, margin: "0 0 8px" } }, lang === "en" ? "\u{1F4A1} Lesson" : "\u{1F4A1} Le\xE7on"), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, lineHeight: 1.7, margin: 0, fontStyle: "italic" } }, h.lecon)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10 } }, selected > 0 && /* @__PURE__ */ React.createElement("button", { onClick: () => setSelected((s) => s - 1), style: { flex: 1, padding: "13px", background: "var(--input-bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)", fontWeight: 700, fontSize: 16, cursor: "pointer" } }, t.asmaPrev), selected < data.length - 1 && /* @__PURE__ */ React.createElement("button", { onClick: () => setSelected((s) => s + 1), style: { flex: 1, padding: "13px", background: color, border: "none", borderRadius: 12, color: "#000", fontWeight: 800, fontSize: 16, cursor: "pointer" } }, t.asmaNext)));
     }
     return /* @__PURE__ */ React.createElement("div", { style: { padding: "0 16px 32px" } }, /* @__PURE__ */ React.createElement(BackBtn, { onBack: () => setPage("home"), lang }), /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", marginBottom: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 40, marginBottom: 4 } }, "\u{1F4DC}"), /* @__PURE__ */ React.createElement("h1", { style: { color: "var(--text)", fontSize: 22, fontWeight: 800, margin: "0 0 4px" } }, lang === "en" ? "Hadith Stories" : "Histoires de Hadiths"), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, margin: 0 } }, lang === "en" ? "Authentic accounts \u2014 Sahih al-Bukhari & Sahih Muslim" : "R\xE9cits authentiques \u2014 Sahih al-Boukhari & Sahih Muslim")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, marginBottom: 12 } }, [{ k: "tous", l: t.allFilter }, { k: "prophetes", l: lang === "en" ? "Prophets" : "Proph\xE8tes" }, { k: "compagnons", l: lang === "en" ? "Companions" : "Compagnons" }, { k: "generalites", l: lang === "en" ? "General" : "G\xE9n\xE9ral" }].map((f) => /* @__PURE__ */ React.createElement(
       "button",
