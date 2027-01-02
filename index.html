@@ -4007,6 +4007,7 @@ var NourApp = (() => {
       { key: "qibla", icon: "\u{1F570}\uFE0F", ...t.cards[6], color: "#ff8c00" },
       { key: "asma", icon: "\u2728", ...t.cards[7], color: "#ffd700" },
       { key: "hadiths", icon: "\u{1F4DC}", title: lang === "en" ? "Hadith Stories" : "Histoires de Hadiths", sub: lang === "en" ? "Authentic accounts" : "R\xE9cits authentiques", badge: "Boukhari & Muslim", color: "#00cfff" },
+      ...(lang === "en" ? [] : [{ key: "hadiths_expliques", icon: "\u{1F4DA}", title: "Hadiths expliqu\xE9s", sub: "Traduits avec explication", badge: "HadeethEnc.com", color: "#00ff88" }]),
       { key: "quiz_jeux", icon: "\u{1F3AE}", ...t.cards[8], color: "#ff6b9d" }
     ];
     return /* @__PURE__ */ React.createElement("div", { style: { padding: "0 16px 32px" } }, /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", padding: "28px 0 16px" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 58, marginBottom: 6 } }, React.createElement("img",{src:"https://ciebpgxchjyysybsfcjm.supabase.co/storage/v1/object/public/prophetes/islam.png",style:{width:72,height:72,objectFit:"contain",filter:"drop-shadow(0 0 8px #ffd70088)"}})), /* @__PURE__ */ React.createElement("h1", { style: { fontFamily: "'Amiri',serif", fontSize: 40, color: "#ffd700", margin: "0 0 3px", textShadow: "0 0 20px #ffd70088", direction: "rtl" } }, "\u0642\u064e\u0644\u064e\u0645"), /* @__PURE__ */ React.createElement("h2", { style: { color: "#ffd700", fontSize: 20, fontWeight: 800, margin: "0 0 5px", letterSpacing: 1 } }, "QALAM"), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub2)", fontSize: 15, margin: 0 } }, t.tagline)), /* @__PURE__ */ React.createElement(NeonCard, { color: "#ffd700", style: { padding: "12px 16px", textAlign: "center", marginBottom: 10 } }, /* @__PURE__ */ React.createElement(AB, { arabic: "\u0628\u0650\u0633\u0652\u0645\u0650 \u0627\u0644\u0644\u064E\u0651\u0647\u0650 \u0627\u0644\u0631\u064E\u0651\u062D\u0652\u0645\u064E\u0646\u0650 \u0627\u0644\u0631\u064E\u0651\u062D\u0650\u064A\u0645", phonetic: "Bismill\xE2hi r-Rahm\xE2ni r-Rah\xEEm", trans: lang === "en" ? "In the name of Allah, the Most Gracious, the Most Merciful" : "Au nom d'Allah, le Tout Mis\xE9ricordieux, le Tr\xE8s Mis\xE9ricordieux", color: "#ffd700", size: 15 })), /* @__PURE__ */ React.createElement(DailyCard, { setPage, lang }), /* @__PURE__ */ React.createElement(NeonCard, { color: cards[0].color, onClick: () => setPage(cards[0].key), style: { padding: "14px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 32 } }, cards[0].icon), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text)", fontWeight: 700, fontSize: 15, margin: 0 } }, cards[0].title), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 14, margin: "1px 0 5px" } }, cards[0].sub), /* @__PURE__ */ React.createElement("span", { style: { background: "var(--input-bg)", color: "var(--text)", fontSize: 13, borderRadius: 20, padding: "2px 9px" } }, cards[0].badge))), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-sub)", fontSize: 18 } }, "\u2192")), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 } }, cards.slice(1).map((c) => /* @__PURE__ */ React.createElement(NeonCard, { key: c.key, color: c.color, onClick: () => setPage(c.key), style: { padding: "14px 12px", ...(c.key === "quiz_jeux" ? { gridColumn: "span 2" } : {}) } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 28, marginBottom: 6, minHeight: 36, display: "flex", alignItems: "center" } }, c.icon === "sujud" ? /* @__PURE__ */ React.createElement(SujudIcon, { size: 22, color: c.color }) : c.icon), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text)", fontWeight: 700, fontSize: 15, margin: "0 0 3px" } }, c.title), /* @__PURE__ */ React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 14, margin: "0 0 7px" } }, c.sub), /* @__PURE__ */ React.createElement("span", { style: { background: "var(--input-bg)", color: "var(--text)", fontSize: 13, borderRadius: 20, padding: "2px 8px" } }, c.badge)))), /* @__PURE__ */ React.createElement(VerseOfDay, { lang }), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14, borderTop: "1px solid rgba(255,255,255,.08)", paddingTop: 14 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setPage("soutenir"), style: { width: "100%", padding: "16px", background: "linear-gradient(135deg,rgba(0,255,136,.15),rgba(0,207,255,.1))", border: "2px solid #00ff88", borderRadius: 16, cursor: "pointer", display: "flex", alignItems: "center", gap: 14, textAlign: "left" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 36, flexShrink: 0 } }, "\u{1F91D}"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#00ff88", fontWeight: 800, fontSize: 15, margin: "0 0 3px" } }, (hasReply ? "\u{1F4AC} " : "") + t.supportTitle), /* @__PURE__ */ React.createElement("p", { style: { color: hasReply ? "#00cfff" : "var(--text-sub)", fontSize: 15, margin: 0, lineHeight: 1.4 } }, hasReply ? (lang === "en" ? "You have a reply to your suggestion!" : "Tu as une réponse à ta suggestion !") : t.supportSub)), /* @__PURE__ */ React.createElement("span", { style: { color: "#00ff8888", fontSize: 18, flexShrink: 0 } }, "\u2192"))));
@@ -7332,6 +7333,122 @@ var HADITH_STORIES_EN = [
         /* @__PURE__ */ React.createElement("textarea", { rows: 2, value: drafts[s.id] || "", onChange: (e) => setDrafts(Object.assign({}, drafts, { [s.id]: e.target.value })), placeholder: s.reply ? (en ? "Edit the reply\u2026" : "Modifier la réponse\u2026") : (en ? "Write a reply\u2026" : "Écrire une réponse\u2026"), style: box }),
         /* @__PURE__ */ React.createElement("button", { onClick: () => reply(s), style: { marginTop: 6, padding: "8px 14px", borderRadius: 10, border: "none", background: "#00cfff", color: "#000", fontWeight: 800, cursor: "pointer" } }, en ? "Reply" : "Répondre"))));
   }
+
+  // Hadiths traduits et expliqués — HadeethEnc.com (autorisation IslamHouse du 2 janvier 2027)
+  // Texte tel que publié, explication en entier, « Source : HadeethEnc.com » sur chaque hadith.
+  // Données chargées en direct depuis l'API officielle (toujours la dernière version).
+  function HadithsExpliquesPage({ setPage, lang }) {
+    var API = "https://hadeethenc.com/api/v1";
+    var color = "#00ff88";
+    var st = (0, import_react.useState)([]), cats = st[0], setCats = st[1];
+    var st2 = (0, import_react.useState)(null), cat = st2[0], setCat = st2[1];
+    var st3 = (0, import_react.useState)([]), items = st3[0], setItems = st3[1];
+    var st4 = (0, import_react.useState)(1), page = st4[0], setPageN = st4[1];
+    var st5 = (0, import_react.useState)(0), lastPage = st5[0], setLastPage = st5[1];
+    var st6 = (0, import_react.useState)(false), loading = st6[0], setLoading = st6[1];
+    var st7 = (0, import_react.useState)(""), err = st7[0], setErr = st7[1];
+    var st8 = (0, import_react.useState)(""), query = st8[0], setQuery = st8[1];
+    var st9 = (0, import_react.useState)(null), detail = st9[0], setDetail = st9[1];
+    var st10 = (0, import_react.useState)(false), searching = st10[0], setSearching = st10[1];
+    function getJSON(url) {
+      return fetch(url).then(function(r) {
+        if (r.status === 204) return [];
+        if (!r.ok) throw new Error("http " + r.status);
+        return r.json();
+      });
+    }
+    function loadList(catId, pg, append) {
+      setLoading(true); setErr("");
+      getJSON(API + "/hadeeths/list/?language=fr&category_id=" + catId + "&page=" + pg + "&per_page=20")
+        .then(function(d) {
+          setItems(append ? items.concat(d.data || []) : (d.data || []));
+          setLastPage(d.meta ? d.meta.last_page : 1);
+          setPageN(pg); setLoading(false);
+        })
+        .catch(function() { setErr("Impossible de charger les hadiths. Vérifie ta connexion internet, puis réessaie."); setLoading(false); });
+    }
+    (0, import_react.useEffect)(function() {
+      getJSON(API + "/categories/roots/?language=fr")
+        .then(function(d) { setCats(d || []); })
+        .catch(function() { setErr("Impossible de charger les catégories. Vérifie ta connexion internet, puis réessaie."); });
+    }, []);
+    function openCat(c) { setCat(c); setSearching(false); setItems([]); loadList(c.id, 1, false); window.scrollTo(0, 0); }
+    function doSearch() {
+      var q = query.trim();
+      if (q.length < 3) { setErr("Écris au moins 3 lettres pour rechercher."); return; }
+      setLoading(true); setErr(""); setSearching(true); setCat(null);
+      getJSON(API + "/hadeeths/search/?language=fr&phrase=" + encodeURIComponent(q))
+        .then(function(d) { setItems(Array.isArray(d) ? d : []); setLastPage(1); setLoading(false); })
+        .catch(function() { setErr("Recherche impossible. Vérifie ta connexion internet, puis réessaie."); setLoading(false); });
+    }
+    function openDetail(id) {
+      setLoading(true); setErr("");
+      getJSON(API + "/hadeeths/one/?language=fr&id=" + id)
+        .then(function(d) { setDetail(d); setLoading(false); window.scrollTo(0, 0); })
+        .catch(function() { setErr("Impossible de charger ce hadith. Vérifie ta connexion internet, puis réessaie."); setLoading(false); });
+    }
+    var srcLine = React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 13, fontWeight: 700, margin: "10px 0 0" } }, "Source : HadeethEnc.com");
+    if (detail) {
+      return React.createElement("div", { style: { padding: "0 16px 40px" } },
+        React.createElement(BackBtn, { onBack: function() { setDetail(null); }, lang }),
+        React.createElement(NeonCard, { color: color, style: { padding: "18px", marginBottom: 12 } },
+          React.createElement("h2", { style: { color: "var(--text)", fontSize: 19, fontWeight: 800, margin: "0 0 8px", lineHeight: 1.45 } }, detail.title),
+          (detail.attribution || detail.grade) && React.createElement("p", { style: { color: color, fontSize: 14, fontWeight: 700, margin: 0 } },
+            [detail.attribution, detail.grade].filter(Boolean).join(" — ")),
+          srcLine),
+        React.createElement(NeonCard, { color: color, style: { padding: "16px", marginBottom: 12 } },
+          React.createElement("p", { style: { color: color, fontWeight: 800, fontSize: 15, margin: "0 0 8px" } }, "📜 Le hadith"),
+          React.createElement("p", { style: { color: "var(--text)", fontSize: 16, lineHeight: 1.75, margin: 0, whiteSpace: "pre-wrap" } }, detail.hadeeth),
+          srcLine),
+        React.createElement(NeonCard, { color: "#ffd700", style: { padding: "16px", marginBottom: 12 } },
+          React.createElement("p", { style: { color: "#ffd700", fontWeight: 800, fontSize: 15, margin: "0 0 8px" } }, "💡 L'explication"),
+          React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15.5, lineHeight: 1.75, margin: 0, whiteSpace: "pre-wrap" } }, detail.explanation),
+          srcLine),
+        detail.hints && detail.hints.length > 0 && React.createElement(NeonCard, { color: "#00cfff", style: { padding: "16px", marginBottom: 12 } },
+          React.createElement("p", { style: { color: "#00cfff", fontWeight: 800, fontSize: 15, margin: "0 0 8px" } }, "✨ Les enseignements"),
+          detail.hints.map(function(h, i) {
+            return React.createElement("p", { key: i, style: { color: "var(--text-sub)", fontSize: 15, lineHeight: 1.7, margin: "0 0 8px", whiteSpace: "pre-wrap" } }, "• " + h);
+          }),
+          srcLine));
+    }
+    return React.createElement("div", { style: { padding: "0 16px 40px" } },
+      React.createElement(BackBtn, { onBack: function() { if (cat || searching) { setCat(null); setSearching(false); setItems([]); } else setPage("home"); }, lang }),
+      React.createElement("div", { style: { textAlign: "center", marginBottom: 14 } },
+        React.createElement("div", { style: { fontSize: 40, marginBottom: 4 } }, "📚"),
+        React.createElement("h1", { style: { color: "var(--text)", fontSize: 22, fontWeight: 800, margin: "0 0 4px" } }, "Hadiths expliqués"),
+        React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 14.5, margin: 0, lineHeight: 1.5 } },
+          "Hadiths traduits en français avec leur explication. Source : HadeethEnc.com")),
+      React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 14 } },
+        React.createElement("input", { value: query, onChange: function(e) { setQuery(e.target.value); },
+          onKeyDown: function(e) { if (e.key === "Enter") doSearch(); },
+          placeholder: "Rechercher un hadith…",
+          style: { flex: 1, padding: "12px 14px", borderRadius: 12, background: "var(--input-bg)", color: "var(--text)", border: "1px solid var(--border)", fontSize: 15, minWidth: 0 } }),
+        React.createElement("button", { onClick: doSearch, style: { padding: "12px 16px", background: color, border: "none", borderRadius: 12, color: "#000", fontWeight: 800, fontSize: 15, cursor: "pointer" } }, "🔍")),
+      err && React.createElement("p", { style: { color: "#ff6b6b", fontSize: 14.5, lineHeight: 1.5, margin: "0 0 12px" } }, err),
+      loading && React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15, textAlign: "center", margin: "18px 0" } }, "Chargement…"),
+      !cat && !searching && cats.map(function(c) {
+        return React.createElement(NeonCard, { key: c.id, color: color, onClick: function() { openCat(c); },
+          style: { padding: "14px 16px", marginBottom: 10, display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer" } },
+          React.createElement("div", null,
+            React.createElement("p", { style: { color: "var(--text)", fontWeight: 700, fontSize: 15.5, margin: "0 0 3px", lineHeight: 1.4 } }, c.title),
+            React.createElement("span", { style: { background: "var(--input-bg)", color: "var(--text)", fontSize: 13, borderRadius: 20, padding: "2px 9px" } }, c.hadeeths_count + " hadiths")),
+          React.createElement("span", { style: { color: "var(--text-sub)", fontSize: 18 } }, "→"));
+      }),
+      (cat || searching) && React.createElement("p", { style: { color: "var(--text)", fontWeight: 800, fontSize: 16, margin: "0 0 10px", lineHeight: 1.4 } },
+        searching ? ("Résultats pour « " + query.trim() + " »") : cat.title),
+      (cat || searching) && !loading && items.length === 0 && !err &&
+        React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 15 } }, "Aucun hadith trouvé."),
+      items.map(function(h) {
+        return React.createElement(NeonCard, { key: h.id, color: color, onClick: function() { openDetail(h.id); },
+          style: { padding: "13px 15px", marginBottom: 9, cursor: "pointer" } },
+          React.createElement("p", { style: { color: "var(--text)", fontWeight: 600, fontSize: 15, margin: 0, lineHeight: 1.55 } }, h.title),
+          React.createElement("p", { style: { color: "var(--text-sub)", fontSize: 12.5, fontWeight: 700, margin: "7px 0 0" } }, "Source : HadeethEnc.com"));
+      }),
+      cat && page < lastPage && React.createElement("button", {
+        onClick: function() { loadList(cat.id, page + 1, true); },
+        style: { width: "100%", padding: "14px", background: "var(--input-bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)", fontWeight: 800, fontSize: 15, cursor: "pointer", marginTop: 4 }
+      }, loading ? "Chargement…" : "Afficher plus de hadiths"));
+  }
   function SoutenirPage({ setPage, lang }) {
     const t = T[lang] || T.fr;
     const [suggestion, setSuggestion] = (0, import_react.useState)("");
@@ -7917,7 +8034,8 @@ const pages = {
       quiz_jeux: /* @__PURE__ */ React.createElement(QuizJeuxPage, { setPage, lang }),
       soutenir: /* @__PURE__ */ React.createElement(SoutenirPage, { setPage, lang }),
       coran: /* @__PURE__ */ React.createElement(CoranPage, { setPage, lang }),
-      hadiths: /* @__PURE__ */ React.createElement(HadithStoriesPage, { setPage, lang })
+      hadiths: /* @__PURE__ */ React.createElement(HadithStoriesPage, { setPage, lang }),
+      hadiths_expliques: /* @__PURE__ */ React.createElement(HadithsExpliquesPage, { setPage, lang })
     };
     return /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", background: isDark ? "#050b1f" : "linear-gradient(180deg,#b98bb8 0%,#d99aab 36%,#e8a58c 70%,#d98a94 100%)", fontFamily: "'Segoe UI',Tahoma,sans-serif", color: isDark ? "white" : "#3d1f3d", maxWidth: 430, margin: "0 auto", position: "relative", transition: "background .3s,color .3s" } }, isDark && /* @__PURE__ */ React.createElement(Stars, null), isOffline && /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", top: 0, left: 0, right: 0, zIndex: 300, background: "#ff8c00", color: "#000", textAlign: "center", fontSize: 13, fontWeight: 700, padding: "6px 10px", maxWidth: 430, margin: "0 auto" } }, lang === "en" ? "\u{1F4F6} Offline \u2014 showing saved content" : "\u{1F4F6} Hors ligne \u2014 contenu enregistr\xE9 affich\xE9"), /* @__PURE__ */ React.createElement("button", { onClick: toggleTheme, style: { position: "fixed", top: 12, right: 12, zIndex: 200, background: isDark ? "rgba(255,255,255,.12)" : "rgba(248,222,216,.72)", border: "none", borderRadius: 20, padding: "7px 14px", cursor: "pointer", fontSize: 18 } }, isDark ? "\u2600\uFE0F" : "\u{1F319}"), /* @__PURE__ */ React.createElement("button", { onClick: toggleLang, title: T[lang].langLabel, style: { position: "fixed", top: 12, right: 70, zIndex: 200, background: isDark ? "rgba(255,255,255,.12)" : "rgba(248,222,216,.72)", border: "none", borderRadius: 20, padding: "7px 12px", cursor: "pointer", fontSize: 13, fontWeight: 700, color: isDark ? "white" : "#3d1f3d" } }, lang === "fr" ? "\uD83C\uDDEC\uD83C\uDDE7 EN" : "\uD83C\uDDEB\uD83C\uDDF7 FR"), /* @__PURE__ */ React.createElement(FriendRequestsBadge, { myName: pseudo, onOpen: () => setShowRequests(true) }), showRequests && /* @__PURE__ */ React.createElement(FriendRequestsModal, { lang, myName: pseudo, onClose: () => setShowRequests(false) }), /* @__PURE__ */ React.createElement("div", { style: { position: "relative", zIndex: 1 } }, pages[page] || pages.home), /* @__PURE__ */ React.createElement(AmbienceDock, { lang }), /* @__PURE__ */ React.createElement(ScoreToast, { lang }), /* @__PURE__ */ React.createElement(BadgeToast, { lang }), /* @__PURE__ */ React.createElement("style", null, `
         @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap');
